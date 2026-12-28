@@ -36,6 +36,7 @@ public class KvmActivity extends Activity {
             if (!h.effectiveType().isEmpty()) { launch(a, h); return; }
             Ui.toast(a, a.getString(R.string.detecting));
             Ui.bg(a, () -> { Bmc.open(h).logout(); return null; }, (r, err) -> {
+                if (Ui.trust(a, h, err, () -> start(a, h), null)) return;
                 if (err != null) { Ui.toast(a, Ui.msg(a, err)); return; }
                 HostStore.save(a);
                 launch(a, h);
@@ -104,7 +105,7 @@ public class KvmActivity extends Activity {
     private void connect() {
         overlay.setVisibility(View.VISIBLE);
         overlay.setText(getString(R.string.connecting_to, host.label()));
-        kvm = new AmiKvm(host.baseUrl(), host.user, host.password, host.ignoreCert, new AmiKvm.Listener() {
+        kvm = new AmiKvm(host.baseUrl(), host.user, host.password, host.certPin, new AmiKvm.Listener() {
             @Override public void onStatus(Msg m) {
                 runOnUiThread(() -> {
                     overlay.setVisibility(m == null ? View.GONE : View.VISIBLE);
@@ -140,6 +141,7 @@ public class KvmActivity extends Activity {
                     String error = Ui.msg(KvmActivity.this, e);
                     overlay.setVisibility(View.VISIBLE);
                     overlay.setText(error);
+                    if (Ui.trust(KvmActivity.this, host, e, KvmActivity.this::connect, KvmActivity.this::close)) return;
                     new AlertDialog.Builder(KvmActivity.this)
                             .setTitle(R.string.console)
                             .setMessage(error)

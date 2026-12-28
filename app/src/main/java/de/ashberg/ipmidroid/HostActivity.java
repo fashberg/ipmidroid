@@ -101,7 +101,7 @@ public class HostActivity extends Activity {
         setTitle(host.label());
         show();
         StatusCache.Entry e = StatusCache.get(host.id);
-        if (e == null || System.currentTimeMillis() - e.time > 10000) {
+        if (e == null || e.error != null || System.currentTimeMillis() - e.time > 10000) {
             if (!host.password.isEmpty()) refresh();
         }
     }
@@ -116,6 +116,7 @@ public class HostActivity extends Activity {
                 if (err != null) StatusCache.put(host.id, null, Ui.msg(this, err));
                 HostStore.save(this);
                 show();
+                Ui.trust(this, host, err, this::refresh, null);
             });
         });
     }

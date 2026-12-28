@@ -36,7 +36,7 @@
     <string name="edit_host">Host bearbeiten</string>
     <string name="field_name">Name (optional)</string>
     <string name="field_address">IP oder Hostname (optional https://…:port)</string>
-    <string name="ignore_cert">Ungültiges Zertifikat ignorieren (selbstsigniert, abgelaufen, falscher Name)</string>
+    <string name="cert_trusted">Bestätigtem Zertifikat vertrauen (%1$s)</string>
     <string name="field_user">Benutzer</string>
     <string name="field_password">Passwort</string>
     <string name="show_password">Passwort anzeigen</string>
@@ -67,7 +67,8 @@
     <string name="err_timeout">Zeitüberschreitung</string>
     <string name="err_unknown_host">Host nicht gefunden</string>
     <string name="err_connect">Keine Verbindung</string>
-    <string name="err_cert">Das Zertifikat des BMC ist ungültig (selbstsigniert, abgelaufen oder für einen anderen Namen). Wenn du diesem Netz vertraust, setze in den Host-Einstellungen den Haken „Ungültiges Zertifikat ignorieren“.</string>
+    <string name="err_cert">Zertifikat noch nicht bestätigt – zum Prüfen den Host öffnen</string>
+    <string name="err_cert_changed">Das Zertifikat hat sich geändert – zum Prüfen den Host öffnen</string>
     <string name="err_login">Anmeldung fehlgeschlagen</string>
     <string name="err_login_credentials">Anmeldung fehlgeschlagen (Benutzer/Passwort?)</string>
     <string name="err_login_code">Anmeldung fehlgeschlagen (ok=%1$d)</string>
@@ -76,6 +77,14 @@
     <string name="err_forbidden">%1$s: keine Berechtigung (%2$d)</string>
     <string name="err_http">%1$s: HTTP %2$d</string>
     <string name="err_no_system">Redfish: kein System gefunden</string>
+
+    <!-- Zertifikat bestätigen -->
+    <string name="cert_title">Unbekanntes Zertifikat</string>
+    <string name="cert_message">Das Zertifikat von %1$s lässt sich nicht prüfen. BMCs haben meist ein selbstsigniertes.\n\nVertraue ihm nur, wenn der Fingerabdruck stimmt oder du sicher bist, dass niemand diese Verbindung abfangen kann. Die App merkt sich das Zertifikat und warnt dich, wenn es sich ändert.</string>
+    <string name="cert_changed_title">Zertifikat hat sich geändert</string>
+    <string name="cert_changed_message">%1$s zeigt ein anderes Zertifikat als das, das du bestätigt hast. Das kommt nach einem Firmware-Update oder bei einem erneuerten Zertifikat vor, aber auch, wenn jemand die Verbindung abfängt.\n\nVertraue ihm nur, wenn du den Grund kennst.</string>
+    <string name="cert_details">SHA-256:\n%1$s\n\nAusgestellt für: %2$s\nAusgestellt von: %3$s\nGültig bis: %4$s</string>
+    <string name="cert_trust">Vertrauen</string>
 
     <!-- Konsole -->
     <string name="detecting">Erkenne BMC …</string>

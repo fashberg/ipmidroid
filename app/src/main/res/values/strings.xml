@@ -37,7 +37,7 @@
     <string name="edit_host">Edit host</string>
     <string name="field_name">Name (optional)</string>
     <string name="field_address">IP or host name (optionally https://…:port)</string>
-    <string name="ignore_cert">Ignore invalid certificate (self-signed, expired, wrong name)</string>
+    <string name="cert_trusted">Trust the confirmed certificate (%1$s)</string>
     <string name="field_user">User</string>
     <string name="field_password">Password</string>
     <string name="show_password">Show password</string>
@@ -70,7 +70,8 @@
     <string name="err_timeout">Timed out</string>
     <string name="err_unknown_host">Host not found</string>
     <string name="err_connect">No connection</string>
-    <string name="err_cert">The certificate of the BMC is not valid (self-signed, expired or for another name). If you trust this network, tick “Ignore invalid certificate” in the host settings.</string>
+    <string name="err_cert">Certificate not confirmed yet – open the host to check it</string>
+    <string name="err_cert_changed">The certificate has changed – open the host to check it</string>
     <string name="err_login">Login failed</string>
     <string name="err_login_credentials">Login failed (user/password?)</string>
     <string name="err_login_code" tools:ignore="Typos">Login failed (ok=%1$d)</string>
@@ -79,6 +80,14 @@
     <string name="err_forbidden">%1$s: access denied (%2$d)</string>
     <string name="err_http">%1$s: HTTP %2$d</string>
     <string name="err_no_system">Redfish: no system found</string>
+
+    <!-- Zertifikat bestätigen -->
+    <string name="cert_title">Unknown certificate</string>
+    <string name="cert_message">The certificate of %1$s cannot be verified. BMCs usually have a self-signed one.\n\nTrust it only if the fingerprint is right, or if you are sure that nobody can intercept this connection. The app remembers the certificate and warns you if it changes.</string>
+    <string name="cert_changed_title">Certificate has changed</string>
+    <string name="cert_changed_message">%1$s shows a different certificate than the one you confirmed. This happens after a firmware update or when the certificate was renewed, but also when someone intercepts the connection.\n\nTrust it only if you know the reason.</string>
+    <string name="cert_details">SHA-256:\n%1$s\n\nIssued to: %2$s\nIssued by: %3$s\nValid until: %4$s</string>
+    <string name="cert_trust">Trust</string>
 
     <!-- Konsole -->
     <string name="detecting">Detecting BMC …</string>

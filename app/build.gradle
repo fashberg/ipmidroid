@@ -42,6 +42,6 @@ android {
     lint {
         abortOnError false
         sarifReport false
-        disable 'NewerVersionAvailable', 'GradleDependency', 'TrustAllX509TrustManager', 'CustomX509TrustManager'
+        disable 'NewerVersionAvailable', 'GradleDependency', 'CustomX509TrustManager'
     }
 }

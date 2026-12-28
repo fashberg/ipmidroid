@@ -12,12 +12,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Base64;
 
-import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
-import javax.net.ssl.SSLSocketFactory;
+
+import de.ashberg.ipmidroid.CertCheck;
 
 // Minimaler WebSocket-Client (RFC 6455) für die KVM-Verbindung: nur Binärnachrichten, Ping/Pong, Close.
-// Das Zertifikat prüft die übergebene Socket-Factory, den Hostnamen verifyHost.
+// Zertifikat und Hostname prüft CertCheck, bevor etwas gesendet wird.
 public final class Ws {
     private final Socket sock;
     private final DataInputStream in;
@@ -36,23 +36,23 @@ public final class Ws {
      * @param cookie   Cookie-Header (oder null)
      * @param protocol Sec-WebSocket-Protocol (oder null)
      */
-    public static Ws connect(String url, String cookie, String protocol, SSLSocketFactory ssl, boolean verifyHost,
-                             int timeoutMs) throws IOException {
+    public static Ws connect(String url, String cookie, String protocol, CertCheck certs, int timeoutMs) throws IOException {
         URI u = URI.create(url);
         boolean tls = "wss".equals(u.getScheme());
         int port = u.getPort() > 0 ? u.getPort() : (tls ? 443 : 80);
         Socket raw = new Socket();
         raw.connect(new InetSocketAddress(u.getHost(), port), timeoutMs);
         raw.setTcpNoDelay(true);
-        Socket s = tls ? ssl.createSocket(raw, u.getHost(), port, true) : raw;
+        Socket s = tls ? certs.factory().createSocket(raw, u.getHost(), port, true) : raw;
         if (tls) {
             SSLSocket t = (SSLSocket) s;
-            if (verifyHost) {
-                SSLParameters p = t.getSSLParameters();
-                p.setEndpointIdentificationAlgorithm("HTTPS");
-                t.setSSLParameters(p);
+            try {
+                t.startHandshake();
+                if (!certs.verify(u.getHost(), t.getSession())) throw certs.nameError(new IOException("host name"));
+            } catch (IOException e) {
+                t.close();
+                throw e;
             }
-            try { t.startHandshake(); } catch (IOException e) { t.close(); throw e; }
         }
         Ws ws = new Ws(s);
         byte[] key = new byte[16];

@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -26,7 +27,7 @@ public class EditHostActivity extends Activity {
     private Host host;
     private boolean isNew;
     private EditText name, address, user, password;
-    private CheckBox save, show, ignoreCert;
+    private CheckBox save, show, trusted;
     private Spinner type, layout;
 
     @Override protected void onCreate(Bundle b) {
@@ -40,7 +41,7 @@ public class EditHostActivity extends Activity {
             host.id = stored.id; host.name = stored.name; host.address = stored.address; host.user = stored.user;
             host.password = stored.password; host.savePassword = stored.savePassword; host.type = stored.type;
             host.detected = stored.detected; host.hostLayout = stored.hostLayout;
-            host.ignoreCert = stored.ignoreCert;
+            host.certPin = stored.certPin;
         }
         setTitle(isNew ? R.string.new_host : R.string.edit_host);
 
@@ -51,10 +52,9 @@ public class EditHostActivity extends Activity {
         name = field(col, R.string.field_name, host.name, InputType.TYPE_CLASS_TEXT);
         address = field(col, R.string.field_address, host.address,
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        ignoreCert = new CheckBox(this);
-        ignoreCert.setText(R.string.ignore_cert);
-        ignoreCert.setChecked(host.ignoreCert);
-        col.addView(ignoreCert);
+        trusted = new CheckBox(this);       // Haken weg = bestätigtes Zertifikat vergessen
+        col.addView(trusted);
+        showPin();
         user = field(col, R.string.field_user, host.user, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         password = field(col, R.string.field_password, host.password, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         show = new CheckBox(this);
@@ -121,17 +121,25 @@ public class EditHostActivity extends Activity {
         return s;
     }
 
+    private void showPin() {
+        boolean pinned = !host.certPin.isEmpty();
+        trusted.setVisibility(pinned ? View.VISIBLE : View.GONE);
+        trusted.setChecked(pinned);
+        if (pinned) trusted.setText(getString(R.string.cert_trusted, host.certPin.substring(0, 23) + "…"));
+    }
+
     private boolean collect() {
         String a = address.getText().toString().trim();
         if (a.isEmpty()) { address.setError(getString(R.string.address_missing)); return false; }
         String t = TYPES[type.getSelectedItemPosition()];
         if (!a.equals(host.address) || !t.equals(host.type)) host.detected = "";
+        if (!a.equals(host.address) || !trusted.isChecked()) host.certPin = "";
+        showPin();
         host.name = name.getText().toString().trim();
         host.address = a;
         host.user = user.getText().toString().trim();
         host.password = password.getText().toString();
         host.savePassword = save.isChecked();
-        host.ignoreCert = ignoreCert.isChecked();
         host.type = t;
         host.hostLayout = LAYOUTS[layout.getSelectedItemPosition()];
         return true;
@@ -144,11 +152,14 @@ public class EditHostActivity extends Activity {
         Ui.bg(this, () -> {
             Bmc b = Bmc.open(h);
             try { return getString(R.string.test_result, b.typeName(), Ui.powerName(this, b.status())); } finally { b.logout(); }
-        }, (r, err) -> new AlertDialog.Builder(this)
-                .setTitle(err == null ? R.string.test_ok : R.string.error)
-                .setMessage(err == null ? r : Ui.msg(this, err))
-                .setPositiveButton(R.string.ok, null)
-                .show());
+        }, (r, err) -> {
+            if (Ui.trust(this, h, err, () -> { showPin(); test(); }, null)) return;
+            new AlertDialog.Builder(this)
+                    .setTitle(err == null ? R.string.test_ok : R.string.error)
+                    .setMessage(err == null ? r : Ui.msg(this, err))
+                    .setPositiveButton(R.string.ok, null)
+                    .show();
+        });
     }
 
     @Override public boolean onCreateOptionsMenu(Menu m) {

@@ -34,7 +34,7 @@ public abstract class Bmc {
     final String base;
     final Http http;
 
-    Bmc(Host h) { host = h; base = h.baseUrl(); http = new Http(h.ignoreCert); }
+    Bmc(Host h) { host = h; base = h.baseUrl(); http = new Http(h.certPin); }
 
     abstract void login() throws Exception;
     public abstract Power status() throws Exception;

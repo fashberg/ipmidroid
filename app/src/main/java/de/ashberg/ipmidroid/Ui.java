@@ -14,6 +14,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
+import java.text.DateFormat;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -48,17 +49,35 @@ public final class Ui {
         if (e instanceof java.net.SocketTimeoutException) return c.getString(R.string.err_timeout);
         if (e instanceof java.net.UnknownHostException) return c.getString(R.string.err_unknown_host);
         if (e instanceof java.net.ConnectException) return c.getString(R.string.err_connect);
-        if (certProblem(e)) return c.getString(R.string.err_cert);
+        CertCheck.Untrusted u = CertCheck.Untrusted.in(e);
+        if (u != null) return c.getString(u.changed ? R.string.err_cert_changed : R.string.err_cert);
         String m = e.getMessage();
         return e.getClass().getSimpleName() + (m != null ? ": " + m : "");
     }
 
-    // Zertifikat nicht vertrauenswürdig, abgelaufen oder für einen anderen Namen (nicht: sonstige TLS-Fehler)
-    private static boolean certProblem(Throwable e) {
-        for (; e != null; e = e.getCause())
-            if (e instanceof java.security.cert.CertificateException || e instanceof java.security.cert.CertPathValidatorException
-                    || e instanceof javax.net.ssl.SSLPeerUnverifiedException) return true;
-        return false;
+    /**
+     * Scheiterte es am Zertifikat? Dann Fingerabdruck zeigen und fragen: "Vertrauen" merkt ihn beim Host und ruft retry
+     * auf, sonst läuft cancelled (darf null sein). false = anderer Fehler (oder keiner), nichts passiert.
+     */
+    public static boolean trust(Activity a, Host h, Exception err, Runnable retry, Runnable cancelled) {
+        CertCheck.Untrusted u = CertCheck.Untrusted.in(err);
+        if (u == null) return false;
+        String pin = CertCheck.fingerprint(u.cert);
+        new AlertDialog.Builder(a)
+                .setTitle(u.changed ? R.string.cert_changed_title : R.string.cert_title)
+                .setMessage(a.getString(u.changed ? R.string.cert_changed_message : R.string.cert_message, h.label())
+                        + "\n\n" + a.getString(R.string.cert_details, pin, u.cert.getSubjectX500Principal().getName(),
+                        u.cert.getIssuerX500Principal().getName(),
+                        DateFormat.getDateInstance(DateFormat.MEDIUM).format(u.cert.getNotAfter())))
+                .setPositiveButton(R.string.cert_trust, (d, w) -> {
+                    h.certPin = pin;
+                    HostStore.save(a);
+                    retry.run();
+                })
+                .setNegativeButton(R.string.cancel, (d, w) -> { if (cancelled != null) cancelled.run(); })
+                .setCancelable(cancelled == null)
+                .show();
+        return true;
     }
 
     // Texte zu den Codes der KVM-Sitzung (kvm/ kommt ohne Android-Ressourcen aus)
@@ -163,6 +182,8 @@ public final class Ui {
                     b.logout();
                 }
             }, (st, err) -> {
+                // nach dem Bestätigen von vorn, also auch mit neuer Rückfrage: nichts doppelt auslösen
+                if (trust(a, h, err, () -> power(a, h, act, after), null)) return;
                 if (err != null) toast(a, actionName(a, act) + ": " + msg(a, err));
                 else toast(a, a.getString(R.string.action_sent, actionName(a, act)));
                 HostStore.save(a);

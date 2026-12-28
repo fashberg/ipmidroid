@@ -8,18 +8,14 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.security.cert.X509Certificate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import javax.net.ssl.HttpsURLConnection;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLSocketFactory;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
+import javax.net.ssl.SSLPeerUnverifiedException;
 
-// Minimaler HTTP-Client für BMCs. Zertifikate werden geprüft, außer beim Host ist "ungültige ignorieren" gesetzt;
+// Minimaler HTTP-Client für BMCs. Zertifikate prüft CertCheck,
 // Cookies werden pro Instanz mitgeführt.
 public class Http {
     public static class Resp {
@@ -28,34 +24,14 @@ public class Http {
         public Map<String, List<String>> headers;
     }
 
-    private static SSLSocketFactory trustAll;
     public final Map<String, String> cookies = new LinkedHashMap<>();
     public final Map<String, String> headers = new LinkedHashMap<>();
     public String basicAuth;     // "user:pass" für Redfish
     public int timeoutMs = 8000;
-    public final boolean ignoreCert;
+    public final CertCheck certs;
 
-    public Http(boolean ignoreCert) { this.ignoreCert = ignoreCert; }
-
-    /** Socket-Factory passend zur Einstellung; den Hostnamen muss der Aufrufer selbst prüfen (lassen). */
-    public SSLSocketFactory sslFactory() throws IOException {
-        if (!ignoreCert) return (SSLSocketFactory) SSLSocketFactory.getDefault();
-        try { return trustAll(); } catch (Exception e) { throw new IOException(e); }
-    }
-
-    // nur für Hosts, bei denen der Benutzer die Prüfung ausdrücklich abgeschaltet hat
-    private static synchronized SSLSocketFactory trustAll() throws Exception {
-        if (trustAll == null) {
-            SSLContext ctx = SSLContext.getInstance("TLS");
-            ctx.init(null, new TrustManager[]{new X509TrustManager() {
-                public void checkClientTrusted(X509Certificate[] c, String a) { }
-                public void checkServerTrusted(X509Certificate[] c, String a) { }
-                public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
-            }}, null);
-            trustAll = ctx.getSocketFactory();
-        }
-        return trustAll;
-    }
+    /** @param certPin Fingerabdruck des bestätigten Zertifikats oder "" */
+    public Http(String certPin) { certs = new CertCheck(certPin); }
 
     public static String form(String... kv) {
         StringBuilder b = new StringBuilder();
@@ -85,10 +61,18 @@ public class Http {
 
     public Resp req(String method, String url, String body, String type) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        if (ignoreCert && c instanceof HttpsURLConnection) {
-            ((HttpsURLConnection) c).setSSLSocketFactory(sslFactory());
-            ((HttpsURLConnection) c).setHostnameVerifier((h, s) -> true);
+        if (c instanceof HttpsURLConnection) {
+            ((HttpsURLConnection) c).setSSLSocketFactory(certs.factory());
+            ((HttpsURLConnection) c).setHostnameVerifier(certs);
         }
+        try {
+            return exchange(c, method, body, type);
+        } catch (SSLPeerUnverifiedException e) {
+            throw certs.nameError(e);
+        }
+    }
+
+    private Resp exchange(HttpURLConnection c, String method, String body, String type) throws IOException {
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(timeoutMs);
         c.setReadTimeout(timeoutMs * 2);

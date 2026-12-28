@@ -22,7 +22,7 @@ Supermicro X9–X12 (ATEN) falls back to the BMC's HTML5 viewer in a WebView.
 - `.github/workflows/build.yml` builds a signed APK on every push. A tag `v<versionName>` (must match `versions.gradle`)
   publishes a GitHub release. The app bundle for Google Play is only a workflow artifact (`ipmidroid-aab`); locally it is
   built with `./gradlew bundleRelease`. The key comes from the secrets `SIGNING_KEYSTORE_BASE64` and `SIGNING_PASSWORD`.
-- There are no automated tests. `kvm/` (except `KvmView`) and `Http` compile without Android, so they can be run on a
+- There are no automated tests. `kvm/` (except `KvmView`), `Http` and `CertCheck` compile without Android, so they can be run on a
   desktop JDK against a BMC; only an `org.json` JAR is needed.
 - **Dry run** (debug builds only, where `src/debug/AndroidManifest.xml` exports the console): input goes to the log, not
   to the server. Host IDs are in the app's `shared_prefs/hosts.xml`.
@@ -38,8 +38,11 @@ Supermicro X9–X12 (ATEN) falls back to the BMC's HTML5 viewer in a WebView.
   (`ipmidroid-pw`). Unsaved passwords live only in the process (`Ui.withPassword` asks for them).
 - Errors carry codes, not texts: `BmcException` a string resource, `KvmException`/`Msg` an enum (`kvm/` must not depend on
   Android resources). `Ui.msg()` turns them into text.
-- `Http`: HttpURLConnection wrapper that keeps cookies per instance. Certificates and host names are verified unless
-  `Host.ignoreCert` is set. `Ws` and `WebKvmActivity.onReceivedSslError` follow the same setting: keep all three in step.
+- `Http`: HttpURLConnection wrapper that keeps cookies per instance.
+- `CertCheck`: accepts the certificate the user confirmed (`Host.certPin`, SHA-256), otherwise requires a valid chain and
+  host name. Failures are a `CertCheck.Untrusted`; `Ui.trust()` shows the fingerprint, stores the pin and retries. Used by
+  `Http` and `Ws`; `WebKvmActivity.onReceivedSslError` follows the same rule. Never add an accept-everything path: Google
+  Play rejects it.
 - `Bmc`: three BMC families. Type "auto" tries AMI, ATEN, Redfish in this order and stores the result in `host.detected`.
   - **AMI MegaRAC SPX**: `POST /api/session` (form: username, password, certlogin) returns JSON with `CSRFToken` and the
     cookie `QSESSIONID`; later requests send `X-CSRFTOKEN`. Status: `GET /api/chassis-status` (`power_status`). Power:

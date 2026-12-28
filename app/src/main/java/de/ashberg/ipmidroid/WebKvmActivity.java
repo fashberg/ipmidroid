@@ -34,6 +34,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.URI;
+import java.security.cert.X509Certificate;
 import java.util.List;
 import java.util.Locale;
 
@@ -127,6 +128,7 @@ public class WebKvmActivity extends Activity {
     private void connect() {
         if (!host.effectiveType().isEmpty()) { load(); return; }
         Ui.bg(this, () -> { Bmc.open(host).logout(); return null; }, (r, err) -> {
+            if (Ui.trust(this, host, err, this::connect, this::close)) return;
             if (err != null) { fail(Ui.msg(this, err)); return; }
             HostStore.save(this);
             load();
@@ -154,11 +156,17 @@ public class WebKvmActivity extends Activity {
     }
 
     private class Client extends WebViewClient {
-        // ungültige Zertifikate nur akzeptieren, wenn das beim Host so eingestellt ist, und nur für dessen Adresse
+        // die normale Prüfung ist hier schon gescheitert: nur das bestätigte Zertifikat des Hosts gilt noch
         @Override public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) {
-            if (host.ignoreCert && sameHost(e.getUrl())) { h.proceed(); return; }
+            X509Certificate c = e.getCertificate().getX509Certificate();
+            boolean own = c != null && sameHost(e.getUrl());
+            if (own && CertCheck.fingerprint(c).equals(host.certPin)) { h.proceed(); return; }
             h.cancel();
-            if (!certError && sameHost(e.getUrl())) { certError = true; fail(getString(R.string.err_cert)); }
+            if (!own || certError || closing) return;
+            certError = true;
+            CertCheck.Untrusted u = new CertCheck.Untrusted(c, !host.certPin.isEmpty(), null);
+            overlay.setText(Ui.msg(WebKvmActivity.this, u));
+            Ui.trust(WebKvmActivity.this, host, u, WebKvmActivity.this::connect, WebKvmActivity.this::close);
         }
 
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {

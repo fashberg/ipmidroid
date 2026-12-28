@@ -103,6 +103,7 @@ public class MainActivity extends Activity {
                 if (err != null) StatusCache.put(h.id, null, Ui.msg(this, err));
                 HostStore.save(this);   // erkannter Typ
                 adapter.notifyDataSetChanged();
+                if (ask) Ui.trust(this, h, err, () -> refresh(h, true), null);
             });
         };
         if (ask) Ui.withPassword(this, h, go); else go.run();

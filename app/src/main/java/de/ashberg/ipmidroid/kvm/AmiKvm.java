@@ -58,8 +58,8 @@ public final class AmiKvm {
     /** Test: Tastatur-/Mauspakete hierhin statt an den Server (nur Debug-Builds setzen das) */
     public volatile java.util.function.Consumer<byte[]> dryRun;
 
-    public AmiKvm(String baseUrl, String user, String pass, boolean ignoreCert, Listener l) {
-        http = new Http(ignoreCert);
+    public AmiKvm(String baseUrl, String user, String pass, String certPin, Listener l) {
+        http = new Http(certPin);
         timer = Executors.newSingleThreadScheduledExecutor();
         this.base = baseUrl;
         this.user = user;
@@ -96,7 +96,7 @@ public final class AmiKvm {
             URI u = URI.create(base);
             String wsUrl = ("https".equals(u.getScheme()) ? "wss://" : "ws://") + u.getHost()
                     + (u.getPort() > 0 ? ":" + u.getPort() : "") + "/kvm";
-            ws = Ws.connect(wsUrl, http.cookieHeader(), "binary", http.sslFactory(), !http.ignoreCert, 10000);
+            ws = Ws.connect(wsUrl, http.cookieHeader(), "binary", http.certs, 10000);
             timer.scheduleWithFixedDelay(() -> sendNow(hdr(CMD_KEEP_ALIVE, 0, 0, null)), 3, 3, TimeUnit.SECONDS);
             timer.scheduleWithFixedDelay(() -> sendNow(hdr(CMD_FPS_DIFF, 0, 0, null)), 500, 500, TimeUnit.MILLISECONDS);
 

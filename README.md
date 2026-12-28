@@ -35,7 +35,7 @@ The native decoder does not support RC4-encrypted video, and only one video qual
 
 ## Security
 
-- **TLS certificates are checked**, against the system CAs and any CA you installed on the device yourself. Most BMCs use a self-signed certificate, so the first connection usually fails. You can then tick "Ignore invalid certificate" for that host. The app no longer notices if someone intercepts the connection and reads your BMC password, so use this only on a trusted management network or through a VPN. Never expose a BMC to the internet.
+- **TLS certificates are checked**, against the system CAs and any CA you installed on the device yourself. Most BMCs use a self-signed certificate: the app then shows its SHA-256 fingerprint and asks once whether you trust it, before it sends your password. From then on it accepts only that certificate and warns you if it changes. Even so, never expose a BMC to the internet.
 - **Saved passwords** are encrypted with AES-GCM, using a key from the Android Keystore. If you choose not to save a password, it is kept in memory only.
 
 ## Download

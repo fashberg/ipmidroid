@@ -42,9 +42,9 @@ jobs:
           fi
 
       - name: Lint and build
-        run: ./gradlew lintDebug assembleRelease --continue --console=plain
+        run: ./gradlew lintDebug assembleRelease bundleRelease --continue --console=plain
 
-      - name: Name the APK and check its signature
+      - name: Name the APK and app bundle and check their signatures
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           apk=app/build/outputs/apk/release/app-release.apk
@@ -54,12 +54,22 @@ jobs:
           fi
           mkdir -p dist
           cp "$apk" "dist/ipmidroid-$version.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "dist/ipmidroid-$version.aab"
           "$tools/apksigner" verify --print-certs dist/*.apk
+          jarsigner -verify dist/*.aab | grep -q '^jar verified'
+          keytool -printcert -jarfile dist/*.aab | grep 'SHA256:'
 
       - uses: actions/upload-artifact@v7
         with:
           name: ipmidroid-apk
           path: dist/*.apk
+          if-no-files-found: error
+
+      # For Google Play only, not part of the GitHub release.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ipmidroid-aab
+          path: dist/*.aab
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7

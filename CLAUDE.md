@@ -19,7 +19,8 @@ Supermicro X9–X12 (ATEN) falls back to the BMC's HTML5 viewer in a WebView.
   The SDK is taken from `ANDROID_HOME`, default `~/android-sdk`.
 - Without `keystore.properties` the release APK is signed with the debug key. The version is in `versions.gradle`.
 - `.github/workflows/build.yml` builds a signed APK on every push. A tag `v<versionName>` (must match `versions.gradle`)
-  publishes a GitHub release. The key comes from the secrets `SIGNING_KEYSTORE_BASE64` and `SIGNING_PASSWORD`.
+  publishes a GitHub release. The app bundle for Google Play is only a workflow artifact (`ipmidroid-aab`); locally it is
+  built with `./gradlew bundleRelease`. The key comes from the secrets `SIGNING_KEYSTORE_BASE64` and `SIGNING_PASSWORD`.
 - There are no automated tests. `kvm/` (except `KvmView`) and `Http` compile without Android, so they can be run on a
   desktop JDK against a BMC; only an `org.json` JAR is needed.
 - **Dry run** (debug builds only, where `src/debug/AndroidManifest.xml` exports the console): input goes to the log, not

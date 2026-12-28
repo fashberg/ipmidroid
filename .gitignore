@@ -8,3 +8,5 @@ app/build/
 CLAUDE.local.md
 *.jks
 *.keystore
+play-service-account.json
+app/src/main/play/contact-email.txt

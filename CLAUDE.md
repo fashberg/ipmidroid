@@ -12,8 +12,9 @@ Supermicro X9–X12 (ATEN) falls back to the BMC's HTML5 viewer in a WebView.
 - The project is MIT-licensed, except `Ast2100Decoder.java` (MPL 2.0). Keep its header.
 - `PRIVACY.md` (English and German) is linked in the app and on Google Play. Update both languages when the app stores or
   sends anything new.
-- `fastlane/metadata/android/` holds the Google Play listing (texts, graphics, release notes per version code) in English
-  and German. Screenshots show demo data only.
+- `app/src/main/play/` holds the Google Play listing (texts, graphics, release notes) in English and German. Screenshots show
+  demo data only. `./publish-play.sh --listing` uploads it, `--app` uploads the bundle to the internal track. Both need
+  `play-service-account.json` (not in the repo); without it the publishing tasks are disabled.
 - Never commit real host names, addresses or credentials. Use `example.com` and documentation IP ranges.
 - A BMC controls a real server: never send power actions or keystrokes to one without asking. A harmless input test is
   pressing NumLock twice.

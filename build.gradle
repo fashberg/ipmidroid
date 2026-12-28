@@ -2,5 +2,6 @@ buildscript {
     repositories { google(); mavenCentral() }
     dependencies {
         classpath 'com.android.tools.build:gradle:9.4.1'
+        classpath 'com.github.triplet.gradle:play-publisher:4.1.1'
     }
 }

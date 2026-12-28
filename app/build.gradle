@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'com.github.triplet.play'
 apply from: '../versions.gradle'
 
 repositories { google(); mavenCentral() }
@@ -7,6 +8,16 @@ repositories { google(); mavenCentral() }
 def ks = new Properties()
 def ksFile = rootProject.file('keystore.properties')
 if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+
+// Google Play: Texte und Bilder in src/main/play, Zugang über ein Dienstkonto (nicht im Repo), siehe CLAUDE.md
+play {
+    def account = rootProject.file('play-service-account.json')
+    enabled.set(account.exists())
+    if (account.exists()) serviceAccountCredentials.set(account)
+    track.set('internal')
+    releaseName.set(project.ext.versionName)
+    defaultToAppBundles.set(true)
+}
 
 android {
     namespace 'de.ashberg.ipmidroid'

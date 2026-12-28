@@ -21,6 +21,8 @@
     <string name="hosts_empty">No hosts yet.\nTap + at the top to add a BMC.</string>
     <string name="refresh_status">Refresh status</string>
     <string name="delete_host">Delete %1$s?</string>
+    <string name="privacy">Privacy policy</string>
+    <string name="privacy_url" formatted="false">https://github.com/fashberg/ipmidroid/blob/main/PRIVACY.md</string>
     <string name="status_on">ON</string>
     <string name="status_off">OFF</string>
     <string name="status_password">Password?</string>

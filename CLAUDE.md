@@ -10,6 +10,8 @@ Supermicro X9–X12 (ATEN) falls back to the BMC's HTML5 viewer in a WebView.
 - UI texts are string resources: English in `values/` (default), German in `values-de/`. Add every new text to both.
   Code comments are in German; README and this file are in English.
 - The project is MIT-licensed, except `Ast2100Decoder.java` (MPL 2.0). Keep its header.
+- `PRIVACY.md` (English and German) is linked in the app and on Google Play. Update both languages when the app stores or
+  sends anything new.
 - Never commit real host names, addresses or credentials. Use `example.com` and documentation IP ranges.
 - A BMC controls a real server: never send power actions or keystrokes to one without asking. A harmless input test is
   pressing NumLock twice.

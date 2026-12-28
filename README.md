@@ -19,7 +19,7 @@
 - **A key bar made for servers:** Ctrl+Alt+Del, Esc, F1 to F12, arrows and more. Ctrl, Alt, AltGr, Shift and Win latch: tap once for the next key, twice to lock.
 - **Three ways to type:** the on-screen keyboard, a USB or Bluetooth keyboard, or a whole block of text at once. US and German layouts on the server side.
 - **Touch as a mouse:** touchpad mode with its own pointer, or direct tapping. Pinch to zoom up to 8×.
-- **Small and private.** No third-party libraries, no ads, no tracking. The app only talks to the BMCs you add.
+- **Small and private.** No third-party libraries, no ads, no tracking. The app only talks to the BMCs you add. See the [privacy policy](PRIVACY.md).
 
 ## Supported hardware
 

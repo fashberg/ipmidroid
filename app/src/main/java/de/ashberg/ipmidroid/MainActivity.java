@@ -2,9 +2,11 @@ package de.ashberg.ipmidroid;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.Menu;
@@ -112,12 +114,22 @@ public class MainActivity extends Activity {
     @Override public boolean onCreateOptionsMenu(Menu m) {
         m.add(0, 1, 0, R.string.add).setIcon(android.R.drawable.ic_menu_add).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         m.add(0, 2, 0, R.string.refresh).setIcon(android.R.drawable.ic_popup_sync).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        m.add(0, 3, 0, R.string.privacy);
         return true;
     }
 
     @Override public boolean onOptionsItemSelected(MenuItem i) {
         if (i.getItemId() == 1) { startActivity(new Intent(this, EditHostActivity.class)); return true; }
         if (i.getItemId() == 2) { refreshAll(true); return true; }
+        if (i.getItemId() == 3) {
+            String url = getString(R.string.privacy_url);
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (ActivityNotFoundException e) {
+                Ui.toast(this, url);    // kein Browser
+            }
+            return true;
+        }
         return super.onOptionsItemSelected(i);
     }
 

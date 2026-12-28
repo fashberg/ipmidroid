@@ -15,6 +15,8 @@ Supermicro X9–X12 (ATEN) falls back to the BMC's HTML5 viewer in a WebView.
 - `app/src/main/play/` holds the Google Play listing (texts, graphics, release notes) in English and German. Screenshots show
   demo data only. `./publish-play.sh --listing` uploads it, `--app` uploads the bundle to the internal track. Both need
   `play-service-account.json` (not in the repo); without it the publishing tasks are disabled.
+- Google Play crops the feature graphic (1024 × 500) to about 16:9 and puts a bookmark icon in the top right corner. Keep
+  text and logo at least 110 px away from the left and right edges.
 - Never commit real host names, addresses or credentials. Use `example.com` and documentation IP ranges.
 - A BMC controls a real server: never send power actions or keystrokes to one without asking. A harmless input test is
   pressing NumLock twice.

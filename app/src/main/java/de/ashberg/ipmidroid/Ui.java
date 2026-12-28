@@ -17,6 +17,9 @@ import android.widget.Toast;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import de.ashberg.ipmidroid.kvm.KvmException;
+import de.ashberg.ipmidroid.kvm.Msg;
+
 // Kleinkram für alle Activities
 public final class Ui {
     private Ui() { }
@@ -39,13 +42,52 @@ public final class Ui {
         });
     }
 
-    public static String msg(Exception e) {
-        if (e instanceof Bmc.BmcException) return e.getMessage();
-        if (e instanceof java.net.SocketTimeoutException) return "Zeitüberschreitung";
-        if (e instanceof java.net.UnknownHostException) return "Host nicht gefunden";
-        if (e instanceof java.net.ConnectException) return "Keine Verbindung";
+    public static String msg(Context c, Exception e) {
+        if (e instanceof Bmc.BmcException) return c.getString(((Bmc.BmcException) e).res, ((Bmc.BmcException) e).args);
+        if (e instanceof KvmException) return msg(c, ((KvmException) e).msg, ((KvmException) e).arg);
+        if (e instanceof java.net.SocketTimeoutException) return c.getString(R.string.err_timeout);
+        if (e instanceof java.net.UnknownHostException) return c.getString(R.string.err_unknown_host);
+        if (e instanceof java.net.ConnectException) return c.getString(R.string.err_connect);
+        if (certProblem(e)) return c.getString(R.string.err_cert);
         String m = e.getMessage();
         return e.getClass().getSimpleName() + (m != null ? ": " + m : "");
+    }
+
+    // Zertifikat nicht vertrauenswürdig, abgelaufen oder für einen anderen Namen (nicht: sonstige TLS-Fehler)
+    private static boolean certProblem(Throwable e) {
+        for (; e != null; e = e.getCause())
+            if (e instanceof java.security.cert.CertificateException || e instanceof java.security.cert.CertPathValidatorException
+                    || e instanceof javax.net.ssl.SSLPeerUnverifiedException) return true;
+        return false;
+    }
+
+    // Texte zu den Codes der KVM-Sitzung (kvm/ kommt ohne Android-Ressourcen aus)
+    public static String msg(Context c, Msg m, String arg) {
+        switch (m) {
+            case LOGIN: return c.getString(R.string.kvm_login);
+            case LOGIN_FAILED: return c.getString(R.string.err_login);
+            case LOGIN_CREDENTIALS: return c.getString(R.string.err_login_credentials);
+            case CONNECTING: return c.getString(R.string.kvm_connecting);
+            case NO_PERMISSION: return c.getString(R.string.kvm_rejected, c.getString(R.string.kvm_no_permission));
+            case RECONNECT_INVALID: return c.getString(R.string.kvm_rejected, c.getString(R.string.kvm_reconnect_invalid));
+            case NOT_REGISTERED: return c.getString(R.string.kvm_rejected, c.getString(R.string.kvm_not_registered));
+            case SESSION_INVALID: return c.getString(R.string.kvm_rejected, c.getString(R.string.kvm_session_invalid));
+            case CONNECTION_FAILED: return c.getString(R.string.kvm_connection_failed);
+            case SERVER_OFF: return c.getString(R.string.kvm_server_off);
+            case SERVICE_RESTARTED: return c.getString(R.string.kvm_service_restarted);
+            case ENDED_BY_USER: return c.getString(R.string.kvm_ended_by_user);
+            case ENDED: return c.getString(R.string.kvm_ended, arg);
+            case WAITING: return c.getString(R.string.kvm_waiting);
+            case FULL_NO_ANSWER: return c.getString(R.string.kvm_full_no_answer);
+            case FULL_GRANTED: return c.getString(R.string.kvm_full_granted);
+            case VIEW_GRANTED: return c.getString(R.string.kvm_view_granted);
+            case VIEW_RECONNECT: return c.getString(R.string.kvm_view_reconnect);
+            case DENIED: return c.getString(R.string.kvm_denied);
+            case WS_REJECTED: return c.getString(R.string.kvm_ws_rejected, arg);
+            case CONNECTION_CLOSED: return c.getString(R.string.kvm_connection_closed);
+            case FRAME_TOO_BIG: return c.getString(R.string.kvm_frame_too_big);
+            default: return m.name();
+        }
     }
 
     public static int dp(Context c, float v) {
@@ -74,39 +116,43 @@ public final class Ui {
         int p = dp(a, 20);
         box.setPadding(p, dp(a, 8), p, 0);
         EditText pw = new EditText(a);
-        pw.setHint("Passwort für " + h.user);
+        pw.setHint(a.getString(R.string.password_for, h.user));
         pw.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         box.addView(pw);
         CheckBox save = new CheckBox(a);
-        save.setText("Passwort speichern");
+        save.setText(R.string.save_password);
         box.addView(save);
         new AlertDialog.Builder(a)
                 .setTitle(h.label())
                 .setView(box)
-                .setPositiveButton("OK", (d, w) -> {
+                .setPositiveButton(R.string.ok, (d, w) -> {
                     h.password = pw.getText().toString();
                     h.savePassword = save.isChecked();
                     HostStore.save(a);
                     then.run();
                 })
-                .setNegativeButton("Abbrechen", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
-    public static String actionName(Bmc.Action act) {
+    public static String actionName(Context c, Bmc.Action act) {
         switch (act) {
-            case ON: return "Einschalten";
-            case SOFT_OFF: return "Herunterfahren (ACPI)";
-            case HARD_OFF: return "Hart ausschalten";
-            case RESET: return "Reset";
-            default: return "Power Cycle";
+            case ON: return c.getString(R.string.action_on);
+            case SOFT_OFF: return c.getString(R.string.action_soft_off);
+            case HARD_OFF: return c.getString(R.string.action_hard_off);
+            case RESET: return c.getString(R.string.action_reset);
+            default: return c.getString(R.string.action_cycle);
         }
+    }
+
+    public static String powerName(Context c, Bmc.Power p) {
+        return p == Bmc.Power.ON ? c.getString(R.string.status_on) : p == Bmc.Power.OFF ? c.getString(R.string.status_off) : "?";
     }
 
     // Power-Aktion mit Rückfrage (außer Einschalten) ausführen; after(result) bekommt den neuen Status oder null
     public static void power(Activity a, Host h, Bmc.Action act, Done<Bmc.Power> after) {
         Runnable go = () -> withPassword(a, h, () -> {
-            toast(a, actionName(act) + " …");
+            toast(a, actionName(a, act) + " …");
             bg(a, () -> {
                 Bmc b = Bmc.open(h);
                 try {
@@ -117,8 +163,8 @@ public final class Ui {
                     b.logout();
                 }
             }, (st, err) -> {
-                if (err != null) toast(a, actionName(act) + ": " + msg(err));
-                else toast(a, actionName(act) + ": gesendet");
+                if (err != null) toast(a, actionName(a, act) + ": " + msg(a, err));
+                else toast(a, a.getString(R.string.action_sent, actionName(a, act)));
                 HostStore.save(a);
                 if (st != null) StatusCache.put(h.id, st, null);
                 if (after != null) after.done(st, err);
@@ -126,10 +172,10 @@ public final class Ui {
         });
         if (act == Bmc.Action.ON) { go.run(); return; }
         new AlertDialog.Builder(a)
-                .setTitle(actionName(act) + "?")
+                .setTitle(actionName(a, act) + "?")
                 .setMessage(h.label() + " (" + h.address + ")")
-                .setPositiveButton(actionName(act), (d, w) -> go.run())
-                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton(actionName(a, act), (d, w) -> go.run())
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
@@ -137,9 +183,9 @@ public final class Ui {
     public static void powerMenu(Activity a, Host h) {
         Bmc.Action[] acts = Bmc.Action.values();
         String[] names = new String[acts.length];
-        for (int i = 0; i < acts.length; i++) names[i] = actionName(acts[i]);
+        for (int i = 0; i < acts.length; i++) names[i] = actionName(a, acts[i]);
         new AlertDialog.Builder(a)
-                .setTitle("Power – " + h.label())
+                .setTitle(a.getString(R.string.power_title, h.label()))
                 .setItems(names, (d, w) -> power(a, h, acts[w], null))
                 .show();
     }

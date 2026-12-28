@@ -42,7 +42,7 @@ public class HostActivity extends Activity {
         status.setPadding(Ui.dp(this, 14), 0, 0, 0);
         st.addView(status, new LinearLayout.LayoutParams(0, -2, 1));
         Button refresh = new Button(this);
-        refresh.setText("Aktualisieren");
+        refresh.setText(R.string.refresh);
         refresh.setOnClickListener(v -> refresh());
         st.addView(refresh);
         col.addView(st);
@@ -51,12 +51,12 @@ public class HostActivity extends Activity {
         info.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 16));
         col.addView(info);
 
-        Button kvm = big("Remote-Konsole", getColor(R.color.accent));
+        Button kvm = big(getString(R.string.console), getColor(R.color.accent));
         kvm.setOnClickListener(v -> KvmActivity.start(this, host));
         col.addView(kvm);
 
         TextView h = new TextView(this);
-        h.setText("Power");
+        h.setText(R.string.power);
         h.setTextSize(14);
         h.setTypeface(Typeface.DEFAULT_BOLD);
         h.setPadding(0, Ui.dp(this, 20), 0, Ui.dp(this, 4));
@@ -88,7 +88,7 @@ public class HostActivity extends Activity {
     }
 
     private void addPower(LinearLayout col, Bmc.Action a, int color) {
-        Button b = big(Ui.actionName(a), color != 0 ? getColor(color) : 0);
+        Button b = big(Ui.actionName(this, a), color != 0 ? getColor(color) : 0);
         b.setOnClickListener(v -> Ui.power(this, host, a, (s, e) -> show()));
         col.addView(b);
     }
@@ -113,7 +113,7 @@ public class HostActivity extends Activity {
             show();
             Ui.bg(this, () -> StatusCache.fetch(host), (p, err) -> {
                 busy = false;
-                if (err != null) StatusCache.put(host.id, null, Ui.msg(err));
+                if (err != null) StatusCache.put(host.id, null, Ui.msg(this, err));
                 HostStore.save(this);
                 show();
             });
@@ -123,24 +123,25 @@ public class HostActivity extends Activity {
     private void show() {
         MainActivity.statusView(this, host, busy, dot, status);
         StatusCache.Entry e = StatusCache.get(host.id);
-        String t = host.address + "\nBenutzer: " + host.user;
+        String t = host.address + "\n" + getString(R.string.host_user, host.user);
         String type = host.effectiveType();
-        if (!type.isEmpty()) t += "\nTyp: " + typeLabel(type) + (Host.AUTO.equals(host.type) ? " (erkannt)" : "");
+        if (!type.isEmpty()) t += "\n" + getString(Host.AUTO.equals(host.type) ? R.string.host_type_detected : R.string.host_type,
+                typeLabel(this, type));
         if (e != null && e.error != null) t += "\n\n" + e.error;
         info.setText(t);
     }
 
-    static String typeLabel(String t) {
+    static String typeLabel(Activity a, String t) {
         switch (t) {
             case Host.AMI: return "AMI MegaRAC";
             case Host.ATEN: return "Supermicro (ATEN)";
-            case Host.REDFISH: return "Redfish (ohne Konsole)";
-            default: return "automatisch";
+            case Host.REDFISH: return a.getString(R.string.type_redfish);
+            default: return a.getString(R.string.type_auto);
         }
     }
 
     @Override public boolean onCreateOptionsMenu(Menu m) {
-        m.add(0, 1, 0, "Bearbeiten").setIcon(android.R.drawable.ic_menu_edit).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        m.add(0, 1, 0, R.string.edit).setIcon(android.R.drawable.ic_menu_edit).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         return true;
     }
 

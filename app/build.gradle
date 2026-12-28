@@ -35,6 +35,10 @@ android {
             signingConfig ks['storeFile'] ? signingConfigs.upload : signingConfigs.debug
         }
     }
+    // Sprachauswahl je App in den Android-Einstellungen (ab 13); Standard laut res/resources.properties
+    androidResources { generateLocaleConfig true }
+    // Play soll immer beide Sprachen ausliefern
+    bundle { language { enableSplit = false } }
     lint {
         abortOnError false
         sarifReport false

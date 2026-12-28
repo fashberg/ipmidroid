@@ -18,6 +18,7 @@ public class Host {
     public boolean savePassword = true;
     public String type = AUTO;
     public String detected = "";     // erkannter Typ bei AUTO
+    public boolean ignoreCert;       // ungültige/selbstsignierte TLS-Zertifikate akzeptieren
     public String hostLayout = "us"; // Tastaturbelegung des Zielsystems für eingetippten Text: us | de
 
     public String label() { return name.isEmpty() ? address : name; }
@@ -36,7 +37,7 @@ public class Host {
         JSONObject o = new JSONObject();
         o.put("id", id).put("name", name).put("address", address).put("user", user)
                 .put("savePassword", savePassword).put("type", type).put("detected", detected)
-                .put("hostLayout", hostLayout);
+                .put("hostLayout", hostLayout).put("ignoreCert", ignoreCert);
         if (encPw != null) o.put("pw", encPw);
         return o;
     }
@@ -51,6 +52,8 @@ public class Host {
         h.type = o.optString("type", AUTO);
         h.detected = o.optString("detected");
         h.hostLayout = o.optString("hostLayout", "us");
+        // Hosts aus Versionen ohne diese Einstellung: dort wurde nie geprüft, also weiter verbinden können
+        h.ignoreCert = o.optBoolean("ignoreCert", true);
         return h;
     }
 }

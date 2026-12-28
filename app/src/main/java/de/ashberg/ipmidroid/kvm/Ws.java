@@ -12,10 +12,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Base64;
 
+import javax.net.ssl.SSLParameters;
+import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
 // Minimaler WebSocket-Client (RFC 6455) für die KVM-Verbindung: nur Binärnachrichten, Ping/Pong, Close.
-// Zertifikate werden nicht geprüft (BMCs haben selbstsignierte), daher nur zum eigenen BMC verbinden.
+// Das Zertifikat prüft die übergebene Socket-Factory, den Hostnamen verifyHost.
 public final class Ws {
     private final Socket sock;
     private final DataInputStream in;
@@ -34,7 +36,8 @@ public final class Ws {
      * @param cookie   Cookie-Header (oder null)
      * @param protocol Sec-WebSocket-Protocol (oder null)
      */
-    public static Ws connect(String url, String cookie, String protocol, SSLSocketFactory ssl, int timeoutMs) throws IOException {
+    public static Ws connect(String url, String cookie, String protocol, SSLSocketFactory ssl, boolean verifyHost,
+                             int timeoutMs) throws IOException {
         URI u = URI.create(url);
         boolean tls = "wss".equals(u.getScheme());
         int port = u.getPort() > 0 ? u.getPort() : (tls ? 443 : 80);
@@ -42,6 +45,15 @@ public final class Ws {
         raw.connect(new InetSocketAddress(u.getHost(), port), timeoutMs);
         raw.setTcpNoDelay(true);
         Socket s = tls ? ssl.createSocket(raw, u.getHost(), port, true) : raw;
+        if (tls) {
+            SSLSocket t = (SSLSocket) s;
+            if (verifyHost) {
+                SSLParameters p = t.getSSLParameters();
+                p.setEndpointIdentificationAlgorithm("HTTPS");
+                t.setSSLParameters(p);
+            }
+            try { t.startHandshake(); } catch (IOException e) { t.close(); throw e; }
+        }
         Ws ws = new Ws(s);
         byte[] key = new byte[16];
         ws.rnd.nextBytes(key);
@@ -62,7 +74,7 @@ public final class Ws {
         String status = ws.line();
         if (!status.startsWith("HTTP/1.1 101")) {
             s.close();
-            throw new IOException("WebSocket abgelehnt: " + status);
+            throw new KvmException(Msg.WS_REJECTED, status);
         }
         while (!ws.line().isEmpty()) { /* Kopfzeilen überspringen */ }
         s.setSoTimeout(0);
@@ -73,7 +85,7 @@ public final class Ws {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         int c;
         while ((c = in.read()) >= 0 && c != '\n') if (c != '\r') b.write(c);
-        if (c < 0 && b.size() == 0) throw new IOException("Verbindung beendet");
+        if (c < 0 && b.size() == 0) throw new KvmException(Msg.CONNECTION_CLOSED);
         return b.toString("UTF-8");
     }
 
@@ -91,7 +103,7 @@ public final class Ws {
             else if (len == 127) len = in.readLong();
             byte[] mask = null;
             if ((b1 & 0x80) != 0) { mask = new byte[4]; in.readFully(mask); }
-            if (len > 64L * 1024 * 1024) throw new IOException("WebSocket-Rahmen zu groß");
+            if (len > 64L * 1024 * 1024) throw new KvmException(Msg.FRAME_TOO_BIG);
             byte[] p = new byte[(int) len];
             in.readFully(p);
             if (mask != null) for (int i = 0; i < p.length; i++) p[i] ^= mask[i & 3];
@@ -108,7 +120,7 @@ public final class Ws {
     public void send(byte[] data) throws IOException { send(2, data); }
 
     private synchronized void send(int op, byte[] data) throws IOException {
-        if (closed) throw new IOException("geschlossen");
+        if (closed) throw new KvmException(Msg.CONNECTION_CLOSED);
         int n = data.length;
         byte[] h = new byte[14];
         int hl = 2;

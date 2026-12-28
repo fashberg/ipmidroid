@@ -21,6 +21,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 // Tastenleiste der Fernkonsole: Strg/Alt/AltGr/Shift/Win einrastend – einmal tippen =
@@ -33,15 +34,16 @@ public final class KeyBar {
         void hold(String name, boolean down);                // Hardware-Tastatur: einzeln runter/hoch
     }
 
-    private static final String[][] MODS = {{"CtrlL", "Strg"}, {"AltL", "Alt"}, {"AltGr", "AltGr"}, {"ShiftL", "Shift"}, {"WinL", "Win"}};
+    // Name, Beschriftung; null = übersetzt, siehe label()
+    private static final String[][] MODS = {{"CtrlL", null}, {"AltL", "Alt"}, {"AltGr", "AltGr"}, {"ShiftL", "Shift"}, {"WinL", "Win"}};
     private static final String[][] KEYS = {
-            {"CAD", "Strg+Alt+Entf"}, {"Escape", "Esc"}, {"Tab", "Tab"}, {"Enter", "Enter"},
+            {"CAD", null}, {"Escape", "Esc"}, {"Tab", "Tab"}, {"Enter", "Enter"},
             {"Up", "↑"}, {"Down", "↓"}, {"Left", "←"}, {"Right", "→"},
-            {"Delete", "Entf"}, {"Backspace", "⌫"}, {"Insert", "Einfg"}, {"Home", "Pos1"}, {"End", "Ende"},
-            {"PageUp", "Bild↑"}, {"PageDown", "Bild↓"},
+            {"Delete", null}, {"Backspace", "⌫"}, {"Insert", null}, {"Home", null}, {"End", null},
+            {"PageUp", null}, {"PageDown", null},
             {"F1", "F1"}, {"F2", "F2"}, {"F3", "F3"}, {"F4", "F4"}, {"F5", "F5"}, {"F6", "F6"},
             {"F7", "F7"}, {"F8", "F8"}, {"F9", "F9"}, {"F10", "F10"}, {"F11", "F11"}, {"F12", "F12"},
-            {"Space", "Leer"}, {"PrintScreen", "Druck"}, {"Pause", "Pause"}, {"Menu", "Menü"}};
+            {"Space", null}, {"PrintScreen", null}, {"Pause", "Pause"}, {"Menu", null}};
 
     private final Activity a;
     private final Host host;
@@ -77,17 +79,35 @@ public final class KeyBar {
         row.addView(gap());
         for (String[] m : MODS) {
             mods.put(m[0], 0);
-            TextView t = key(m[1], v -> { mods.put(m[0], (mods.get(m[0]) + 1) % 3); showMods(); });
+            TextView t = key(label(m), v -> { mods.put(m[0], (mods.get(m[0]) + 1) % 3); showMods(); });
             modButtons.put(m[0], t);
             row.addView(t);
         }
         row.addView(gap());
-        for (String[] k : KEYS) row.addView(key(k[1], v -> press(k[0])));
+        for (String[] k : KEYS) row.addView(key(label(k), v -> press(k[0])));
 
         view.addView(key("✎", v -> textDialog()));
         kbdButton = key("⌨", v -> toggleKeyboard());
         view.addView(kbdButton);
         showMods();
+    }
+
+    private String label(String[] k) {
+        if (k[1] != null) return k[1];
+        switch (k[0]) {
+            case "CtrlL": return a.getString(R.string.key_ctrl);
+            case "CAD": return a.getString(R.string.key_cad);
+            case "Delete": return a.getString(R.string.key_delete);
+            case "Insert": return a.getString(R.string.key_insert);
+            case "Home": return a.getString(R.string.key_home);
+            case "End": return a.getString(R.string.key_end);
+            case "PageUp": return a.getString(R.string.key_pageup);
+            case "PageDown": return a.getString(R.string.key_pagedown);
+            case "Space": return a.getString(R.string.key_space);
+            case "PrintScreen": return a.getString(R.string.key_print);
+            case "Menu": return a.getString(R.string.key_menu);
+            default: return k[0];
+        }
     }
 
     /** Knopf links in der Leiste ergänzen (vor den Modifiern). */
@@ -162,7 +182,7 @@ public final class KeyBar {
         if (text.isEmpty()) return;
         String bad = sink.text(text, activeMods());
         if (bad != null && !bad.isEmpty())
-            Ui.toast(a, "Nicht tippbar mit Belegung " + host.hostLayout.toUpperCase() + ": " + bad);
+            Ui.toast(a, a.getString(R.string.not_typeable, host.hostLayout.toUpperCase(Locale.ROOT), bad));
         releaseOnce();
     }
 
@@ -174,17 +194,17 @@ public final class KeyBar {
         EditText e = new EditText(a);
         e.setMinLines(3);
         e.setGravity(Gravity.TOP);
-        e.setHint("Text, wird am Stück eingetippt (Zeilenumbruch = Enter)");
+        e.setHint(R.string.text_hint);
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         FrameLayout box = new FrameLayout(a);
         int p = Ui.dp(a, 20);
         box.setPadding(p, Ui.dp(a, 8), p, 0);
         box.addView(e);
         new AlertDialog.Builder(a)
-                .setTitle("Text eintippen (" + host.hostLayout.toUpperCase() + ")")
+                .setTitle(a.getString(R.string.text_title, host.hostLayout.toUpperCase(Locale.ROOT)))
                 .setView(box)
-                .setPositiveButton("Eintippen", (d, w) -> type(e.getText().toString()))
-                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton(R.string.text_type, (d, w) -> type(e.getText().toString()))
+                .setNegativeButton(R.string.cancel, null)
                 .show();
         e.requestFocus();
     }

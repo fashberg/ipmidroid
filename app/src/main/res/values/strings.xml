@@ -1,3 +1,138 @@
-<resources>
-    <string name="app_name">IPMIdroid</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false">IPMIdroid</string>
+
+    <!-- Allgemein -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="retry">Retry</string>
+    <string name="add">Add</string>
+    <string name="refresh">Refresh</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="error">Error</string>
+    <string name="console">Remote console</string>
+    <string name="power">Power</string>
+    <string name="connecting">Connecting …</string>
+    <string name="connecting_to">Connecting to %1$s …</string>
+
+    <!-- Hostliste -->
+    <string name="hosts_empty">No hosts yet.\nTap + at the top to add a BMC.</string>
+    <string name="refresh_status">Refresh status</string>
+    <string name="delete_host">Delete %1$s?</string>
+    <string name="status_on">ON</string>
+    <string name="status_off">OFF</string>
+    <string name="status_password">Password?</string>
+
+    <!-- Host -->
+    <string name="host_user">User: %1$s</string>
+    <string name="host_type">Type: %1$s</string>
+    <string name="host_type_detected">Type: %1$s (detected)</string>
+    <string name="type_redfish">Redfish (no console)</string>
+    <string name="type_auto">automatic</string>
+
+    <!-- Host bearbeiten -->
+    <string name="new_host">New host</string>
+    <string name="edit_host">Edit host</string>
+    <string name="field_name">Name (optional)</string>
+    <string name="field_address">IP or host name (optionally https://…:port)</string>
+    <string name="ignore_cert">Ignore invalid certificate (self-signed, expired, wrong name)</string>
+    <string name="field_user">User</string>
+    <string name="field_password">Password</string>
+    <string name="show_password">Show password</string>
+    <string name="save_password_keystore">Save password (encrypted with the Android Keystore)</string>
+    <string name="field_type">BMC type</string>
+    <string name="field_layout">Keyboard layout of the server (for typed text)</string>
+    <string name="type_name_auto">Detect automatically</string>
+    <string name="type_name_ami" translatable="false">AMI MegaRAC (Supermicro X13/H13, ASUS, Gigabyte …)</string>
+    <string name="type_name_aten" translatable="false">Supermicro X9–X12 (ATEN)</string>
+    <string name="type_name_redfish">Redfish only (power, no console)</string>
+    <string name="layout_us">US (BIOS default)</string>
+    <string name="layout_de">German</string>
+    <string name="test_connection">Test connection</string>
+    <string name="test_ok">Connection OK</string>
+    <string name="test_result">%1$s\nPower: %2$s</string>
+    <string name="address_missing">Address missing</string>
+
+    <!-- Passwortabfrage und Power -->
+    <string name="password_for">Password for %1$s</string>
+    <string name="save_password">Save password</string>
+    <string name="action_on">Power on</string>
+    <string name="action_soft_off">Shut down (ACPI)</string>
+    <string name="action_hard_off">Hard power off</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_cycle">Power cycle</string>
+    <string name="action_sent">%1$s: sent</string>
+    <string name="power_title">Power – %1$s</string>
+
+    <!-- Fehler -->
+    <string name="err_timeout">Timed out</string>
+    <string name="err_unknown_host">Host not found</string>
+    <string name="err_connect">No connection</string>
+    <string name="err_cert">The certificate of the BMC is not valid (self-signed, expired or for another name). If you trust this network, tick “Ignore invalid certificate” in the host settings.</string>
+    <string name="err_login">Login failed</string>
+    <string name="err_login_credentials">Login failed (user/password?)</string>
+    <string name="err_login_code" tools:ignore="Typos">Login failed (ok=%1$d)</string>
+    <string name="err_wrong_type">No %1$s web interface found</string>
+    <string name="err_unknown_bmc">Unknown BMC (not AMI MegaRAC, Supermicro or Redfish)</string>
+    <string name="err_forbidden">%1$s: access denied (%2$d)</string>
+    <string name="err_http">%1$s: HTTP %2$d</string>
+    <string name="err_no_system">Redfish: no system found</string>
+
+    <!-- Konsole -->
+    <string name="detecting">Detecting BMC …</string>
+    <string name="no_console">There is no console for this BMC type (%1$s)</string>
+    <string name="no_html5_console">%1$s: no HTML5 console known. Change the type in the host settings?</string>
+    <string name="mouse_touchpad">Touchpad</string>
+    <string name="mouse_direct">Direct</string>
+    <string name="fit">Fit</string>
+    <string name="access_title">Access request</string>
+    <string name="access_message">Another session wants to control the console:\n%1$s</string>
+    <string name="access_full">Full control</string>
+    <string name="access_view">View only</string>
+    <string name="access_deny">Deny</string>
+    <string name="dry_run">Dry run: input only goes to the log</string>
+    <string name="view_only">View only: another session is in control</string>
+    <string name="view_only_web">View only: another session is in control (“Request Full Access” in the viewer)</string>
+    <string name="not_typeable">Cannot be typed with layout %1$s: %2$s</string>
+    <string name="text_hint">Text, typed in one go (line break = Enter)</string>
+    <string name="text_title">Type text (%1$s)</string>
+    <string name="text_type">Type</string>
+
+    <!-- Meldungen der KVM-Sitzung (kvm/Msg) -->
+    <string name="kvm_login">Logging in …</string>
+    <string name="kvm_connecting">Connecting to console …</string>
+    <string name="kvm_rejected">The BMC refused the console: %1$s</string>
+    <string name="kvm_no_permission">user may not open a KVM session</string>
+    <string name="kvm_reconnect_invalid">invalid session data (reconnect)</string>
+    <string name="kvm_not_registered">session not registered</string>
+    <string name="kvm_session_invalid">invalid session</string>
+    <string name="kvm_connection_failed">BMC: connection refused (maximum number of sessions reached?)</string>
+    <string name="kvm_server_off">The server is switched off</string>
+    <string name="kvm_service_restarted">The KVM service of the BMC was restarted</string>
+    <string name="kvm_ended_by_user">Session ended by another user</string>
+    <string name="kvm_ended">The BMC ended the session (%1$s)</string>
+    <string name="kvm_waiting">Another session has the console – waiting for approval …</string>
+    <string name="kvm_full_no_answer">No answer from the other session – full control</string>
+    <string name="kvm_full_granted">Full control granted</string>
+    <string name="kvm_view_granted">View only (as granted by the other session)</string>
+    <string name="kvm_view_reconnect">View only: the previous session is reconnecting</string>
+    <string name="kvm_denied">The other session denied access</string>
+    <string name="kvm_ws_rejected">WebSocket refused: %1$s</string>
+    <string name="kvm_connection_closed">Connection closed</string>
+    <string name="kvm_frame_too_big">WebSocket frame too large</string>
+
+    <!-- Tastenbeschriftung -->
+    <string name="key_ctrl">Ctrl</string>
+    <string name="key_cad">Ctrl+Alt+Del</string>
+    <string name="key_delete">Del</string>
+    <string name="key_insert">Ins</string>
+    <string name="key_home">Home</string>
+    <string name="key_end">End</string>
+    <string name="key_pageup">PgUp</string>
+    <string name="key_pagedown">PgDn</string>
+    <string name="key_space">Space</string>
+    <string name="key_print">PrtSc</string>
+    <string name="key_menu">Menu</string>
 </resources>

@@ -4,6 +4,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -17,7 +18,13 @@ public abstract class Bmc {
 
     // Fehler mit Text für den Benutzer
     public static class BmcException extends Exception {
-        public BmcException(String m) { super(m); }
+        final int res;          // Text als Ressource, übersetzt wird erst in Ui.msg()
+        final Object[] args;
+
+        public BmcException(int res, Object... args) {
+            this.res = res;
+            this.args = args;
+        }
     }
 
     // gibt es den Pfad nicht -> anderer BMC-Typ ausprobieren
@@ -25,9 +32,9 @@ public abstract class Bmc {
 
     final Host host;
     final String base;
-    final Http http = new Http();
+    final Http http;
 
-    Bmc(Host h) { host = h; base = h.baseUrl(); }
+    Bmc(Host h) { host = h; base = h.baseUrl(); http = new Http(h.ignoreCert); }
 
     abstract void login() throws Exception;
     public abstract Power status() throws Exception;
@@ -61,7 +68,7 @@ public abstract class Bmc {
                 b.login();
                 return b;
             } catch (NotThisType e) {
-                if (!Host.AUTO.equals(h.type)) throw new BmcException("Keine " + b.typeName() + "-Oberfläche gefunden");
+                if (!Host.AUTO.equals(h.type)) throw new BmcException(R.string.err_wrong_type, b.typeName());
                 // Firmware gewechselt? neu erkennen
             }
         }
@@ -75,12 +82,12 @@ public abstract class Bmc {
                 // nächster Typ
             }
         }
-        throw new BmcException("Unbekannter BMC (weder AMI MegaRAC, Supermicro noch Redfish)");
+        throw new BmcException(R.string.err_unknown_bmc);
     }
 
     static void check(Http.Resp r, String what) throws BmcException {
-        if (r.code == 401 || r.code == 403) throw new BmcException(what + ": keine Berechtigung (" + r.code + ")");
-        if (r.code >= 300) throw new BmcException(what + ": HTTP " + r.code);
+        if (r.code == 401 || r.code == 403) throw new BmcException(R.string.err_forbidden, what, r.code);
+        if (r.code >= 300) throw new BmcException(R.string.err_http, what, r.code);
     }
 
     // ================================================================ AMI MegaRAC SPX
@@ -96,11 +103,11 @@ public abstract class Bmc {
             Http.Resp r = http.post(base + "/api/session",
                     Http.form("username", host.user, "password", host.password, "certlogin", "0"), null);
             if (r.code == 404 || r.code == 405 || !r.body.trim().startsWith("{")) throw new NotThisType();
-            if (r.code == 401 || r.code == 403) throw new BmcException("Anmeldung fehlgeschlagen (Benutzer/Passwort?)");
-            check(r, "Anmeldung");
+            if (r.code == 401 || r.code == 403) throw new BmcException(R.string.err_login_credentials);
+            check(r, "Login");
             session = new JSONObject(r.body);
             if (!session.has("CSRFToken")) throw new NotThisType();
-            if (session.optInt("ok", 0) != 0) throw new BmcException("Anmeldung fehlgeschlagen (ok=" + session.optInt("ok") + ")");
+            if (session.optInt("ok", 0) != 0) throw new BmcException(R.string.err_login_code, session.optInt("ok"));
             csrf = session.getString("CSRFToken");
             http.headers.put("X-CSRFTOKEN", csrf);
         }
@@ -139,8 +146,8 @@ public abstract class Bmc {
                     + "fetch('/api/session',{method:'POST',credentials:'include',"
                     + "headers:{'Content-Type':'application/x-www-form-urlencoded'},"
                     + "body:'username='+encodeURIComponent(U)+'&password='+encodeURIComponent(P)+'&certlogin=0'})"
-                    + ".then(function(r){if(r.status==401||r.status==403)throw 'Anmeldung fehlgeschlagen';return r.json();})"
-                    + ".then(function(d){if(d.ok!==0||!d.CSRFToken)return fail('Anmeldung fehlgeschlagen');"
+                    + ".then(function(r){if(r.status==401||r.status==403)throw 'login';return r.json();})"
+                    + ".then(function(d){if(d.ok!==0||!d.CSRFToken)return fail('login');"
                     + "var n=['Callback','User','Operator','Administrator','OEM'];"
                     + "var s={garc:d.CSRFToken,privilege_id:''+d.privilege,extended_privilege:''+d.extendedpriv,"
                     + "session_id:''+d.racsession_id,username:U,kvm_access:'1',vmedia_access:'1',"
@@ -171,9 +178,9 @@ public abstract class Bmc {
             if (r.code == 404 || r.code == 405) throw new NotThisType();
             String sid = http.cookies.get("SID");
             if (sid == null || sid.isEmpty()) {
-                if (r.code < 400 && r.body.toLowerCase().contains("url_redirect")) throw new BmcException("Anmeldung fehlgeschlagen");
+                if (r.code < 400 && r.body.toLowerCase(Locale.ROOT).contains("url_redirect")) throw new BmcException(R.string.err_login);
                 if (r.code < 400 && (r.body.contains("login") || r.body.contains("LOGIN")))
-                    throw new BmcException("Anmeldung fehlgeschlagen (Benutzer/Passwort?)");
+                    throw new BmcException(R.string.err_login_credentials);
                 throw new NotThisType();
             }
             // neuere Firmware verlangt ein CSRF-Token (steht im Hauptmenü)
@@ -239,10 +246,10 @@ public abstract class Bmc {
             http.basicAuth = host.user + ":" + host.password;
             Http.Resp r = http.get(base + "/redfish/v1/Systems");
             if (r.code == 404 || !r.body.trim().startsWith("{")) throw new NotThisType();
-            if (r.code == 401 || r.code == 403) throw new BmcException("Anmeldung fehlgeschlagen (Benutzer/Passwort?)");
+            if (r.code == 401 || r.code == 403) throw new BmcException(R.string.err_login_credentials);
             check(r, "Redfish");
             JSONArray m = new JSONObject(r.body).getJSONArray("Members");
-            if (m.length() == 0) throw new BmcException("Redfish: kein System gefunden");
+            if (m.length() == 0) throw new BmcException(R.string.err_no_system);
             system = m.getJSONObject(0).getString("@odata.id");
         }
 

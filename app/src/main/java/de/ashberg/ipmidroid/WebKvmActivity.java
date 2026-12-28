@@ -31,9 +31,11 @@ import android.window.OnBackInvokedDispatcher;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.URI;
 import java.util.List;
+import java.util.Locale;
 
 // Fernkonsole über den HTML5-Viewer des BMC in einer WebView (Fallback für BMCs ohne nativen Client,
 // z. B. Supermicro X9–X12 mit ATEN-Firmware). Tasten gehen über assets/keys.js (IPMIK) an den Viewer.
@@ -44,7 +46,7 @@ public class WebKvmActivity extends Activity {
     private TextView overlay;
     private KeyBar bar;
     private String keysJs = "";
-    private boolean bootstrapped, closing;
+    private boolean bootstrapped, closing, certError;
     private final Handler main = new Handler(Looper.getMainLooper());
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -53,7 +55,12 @@ public class WebKvmActivity extends Activity {
         host = HostStore.get(this, getIntent().getStringExtra("id"));
         if (host == null) { finish(); return; }
         try (InputStream in = getAssets().open("keys.js")) {
-            keysJs = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            // nicht readAllBytes(): das gibt es erst ab Android 13
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            keysJs = bo.toString("UTF-8");
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -64,7 +71,7 @@ public class WebKvmActivity extends Activity {
 
         bar = new KeyBar(this, host, new JsSink());
         bar.addButton("✕", v -> close());
-        bar.addButton("Power", v -> Ui.powerMenu(this, host));
+        bar.addButton(getString(R.string.power), v -> Ui.powerMenu(this, host));
 
         FrameLayout stage = new FrameLayout(this);
         web = new WebView(this);
@@ -78,7 +85,7 @@ public class WebKvmActivity extends Activity {
         overlay.setTextSize(16);
         overlay.setGravity(Gravity.CENTER);
         overlay.setBackgroundColor(0xCC000000);
-        overlay.setText("Verbinde mit " + host.label() + " …");
+        overlay.setText(getString(R.string.connecting_to, host.label()));
         stage.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
         stage.addView(bar.input, new FrameLayout.LayoutParams(1, 1));
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -120,7 +127,7 @@ public class WebKvmActivity extends Activity {
     private void connect() {
         if (!host.effectiveType().isEmpty()) { load(); return; }
         Ui.bg(this, () -> { Bmc.open(host).logout(); return null; }, (r, err) -> {
-            if (err != null) { fail(Ui.msg(err)); return; }
+            if (err != null) { fail(Ui.msg(this, err)); return; }
             HostStore.save(this);
             load();
         });
@@ -128,8 +135,9 @@ public class WebKvmActivity extends Activity {
 
     private void load() {
         bmc = Bmc.create(host, host.effectiveType());
-        if (!bmc.hasKvm()) { fail(bmc.typeName() + ": keine HTML5-Konsole bekannt. Typ in den Host-Einstellungen ändern?"); return; }
+        if (!bmc.hasKvm()) { fail(getString(R.string.no_html5_console, bmc.typeName())); return; }
         bootstrapped = false;
+        certError = false;
         web.loadUrl(bmc.kvmStartUrl());
     }
 
@@ -137,18 +145,20 @@ public class WebKvmActivity extends Activity {
         overlay.setVisibility(View.VISIBLE);
         overlay.setText(m);
         new AlertDialog.Builder(this)
-                .setTitle("Remote-Konsole")
+                .setTitle(R.string.console)
                 .setMessage(m)
-                .setPositiveButton("Schließen", (d, w) -> close())
-                .setNegativeButton("Erneut", (d, w) -> { overlay.setText("Verbinde …"); connect(); })
+                .setPositiveButton(R.string.close, (d, w) -> close())
+                .setNegativeButton(R.string.retry, (d, w) -> { overlay.setText(R.string.connecting); connect(); })
                 .setCancelable(false)
                 .show();
     }
 
     private class Client extends WebViewClient {
-        // BMCs haben fast immer selbstsignierte Zertifikate: nur für den eigenen Host akzeptieren
+        // ungültige Zertifikate nur akzeptieren, wenn das beim Host so eingestellt ist, und nur für dessen Adresse
         @Override public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) {
-            if (sameHost(e.getUrl())) h.proceed(); else h.cancel();
+            if (host.ignoreCert && sameHost(e.getUrl())) { h.proceed(); return; }
+            h.cancel();
+            if (!certError && sameHost(e.getUrl())) { certError = true; fail(getString(R.string.err_cert)); }
         }
 
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -156,7 +166,7 @@ public class WebKvmActivity extends Activity {
         }
 
         @Override public void onPageFinished(WebView v, String url) {
-            if (closing || bmc == null) return;
+            if (closing || certError || bmc == null) return;
             if (!bootstrapped && url.startsWith(bmc.kvmStartUrl())) {
                 bootstrapped = true;
                 String js = bmc.kvmBootstrapJs();
@@ -186,7 +196,10 @@ public class WebKvmActivity extends Activity {
     }
 
     private class Bridge {
-        @JavascriptInterface public void fail(String m) { main.post(() -> WebKvmActivity.this.fail(m)); }
+        @JavascriptInterface public void fail(String m) {
+            // "login" kommt aus Bmc.kvmBootstrapJs(), alles andere ist ein Fehlertext des Browsers
+            main.post(() -> WebKvmActivity.this.fail("login".equals(m) ? getString(R.string.err_login) : m));
+        }
     }
 
     // ------------------------------------------------------------ Tasten über keys.js
@@ -202,7 +215,7 @@ public class WebKvmActivity extends Activity {
         js("IPMIK.viewOnly()", r -> {
             if ("true".equals(r) && System.currentTimeMillis() - viewOnlyHint > 15000) {
                 viewOnlyHint = System.currentTimeMillis();
-                Ui.toast(this, "Nur Ansicht: eine andere Sitzung hat die Kontrolle (im Viewer „Request Full Access“)");
+                Ui.toast(this, getString(R.string.view_only_web));
             }
         });
     }
@@ -216,7 +229,7 @@ public class WebKvmActivity extends Activity {
         @Override public String text(String text, List<String> mods) {
             js("IPMIK.text(" + JSONObject.quote(text) + "," + JSONObject.quote(host.hostLayout) + "," + new JSONArray(mods) + ")", bad -> {
                 if (bad != null && bad.length() > 2 && !"null".equals(bad))
-                    Ui.toast(WebKvmActivity.this, "Nicht tippbar mit Belegung " + host.hostLayout.toUpperCase() + ": " + bad);
+                    Ui.toast(WebKvmActivity.this, getString(R.string.not_typeable, host.hostLayout.toUpperCase(Locale.ROOT), bad));
             });
             checkViewOnly();
             return null;
@@ -252,6 +265,8 @@ public class WebKvmActivity extends Activity {
         }
     }
 
+    // nur noch für Android 11/12, ab 13 über den OnBackInvokedDispatcher (onCreate)
+    @SuppressLint("GestureBackNavigation")
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() { close(); }
 

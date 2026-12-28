@@ -1,0 +1,6 @@
+<resources>
+    <item name="row_dot" type="id" />
+    <item name="row_name" type="id" />
+    <item name="row_sub" type="id" />
+    <item name="row_state" type="id" />
+</resources>

@@ -19,14 +19,14 @@ import de.ashberg.ipmidroid.Http;
 // Bitstrom im ASPEED-AST2100-Format (Ast2100Decoder). Tastatur/Maus: Typ 0x01 mit IUSB-Paket (USB-HID-Report).
 public final class AmiKvm {
     public interface Listener {
-        void onStatus(String text);              // Fortschritt / Hinweise
+        void onStatus(Msg m);                    // null = keine Meldung mehr; Fortschritt / Hinweise
         void onResize(int w, int h);
         void onFrame(int x0, int y0, int x1, int y1);
-        void onClosed(String error);             // null = normal beendet
+        void onClosed(Exception e);              // null = normal beendet
         /** eine andere Sitzung möchte die Konsole; mit answerRequest() antworten */
         void onAccessRequest(String who);
         /** eigener Zugriff: true = volle Kontrolle, false = nur Ansicht */
-        void onAccess(boolean full, String info);
+        void onAccess(boolean full, Msg info);
     }
 
     // Freigabe zwischen mehreren Sitzungen (KVM-Sharing): Statuscode im unteren Byte, Antwort im oberen
@@ -45,7 +45,7 @@ public final class AmiKvm {
     public final Ast2100Decoder dec = new Ast2100Decoder();
     private final String base, user, pass;
     private final Listener l;
-    private final Http http = new Http();
+    private final Http http;
     private Ws ws;
     private String csrf = "";
     private volatile boolean stopping;
@@ -58,7 +58,8 @@ public final class AmiKvm {
     /** Test: Tastatur-/Mauspakete hierhin statt an den Server (nur Debug-Builds setzen das) */
     public volatile java.util.function.Consumer<byte[]> dryRun;
 
-    public AmiKvm(String baseUrl, String user, String pass, Listener l) {
+    public AmiKvm(String baseUrl, String user, String pass, boolean ignoreCert, Listener l) {
+        http = new Http(ignoreCert);
         timer = Executors.newSingleThreadScheduledExecutor();
         this.base = baseUrl;
         this.user = user;
@@ -77,25 +78,25 @@ public final class AmiKvm {
 
     // ------------------------------------------------------------ Ablauf
     private void run() {
-        String err = null;
+        Exception err = null;
         try {
-            l.onStatus("Anmelden …");
+            l.onStatus(Msg.LOGIN);
             Http.Resp r = http.post(base + "/api/session",
                     Http.form("username", user, "password", pass, "certlogin", "0"), null);
-            if (r.code == 401 || r.code == 403) throw new IOException("Anmeldung fehlgeschlagen (Benutzer/Passwort?)");
+            if (r.code == 401 || r.code == 403) throw new KvmException(Msg.LOGIN_CREDENTIALS);
             JSONObject s = new JSONObject(r.body);
-            if (s.optInt("ok", -1) != 0 || !s.has("CSRFToken")) throw new IOException("Anmeldung fehlgeschlagen");
+            if (s.optInt("ok", -1) != 0 || !s.has("CSRFToken")) throw new KvmException(Msg.LOGIN_FAILED);
             csrf = s.getString("CSRFToken");
             http.headers.put("X-CSRFTOKEN", csrf);
             boolean reconnectFeature = http.get(base + "/api/configuration/project").body.contains("KVM_SESSION_RECONNECT");
             JSONObject tok = new JSONObject(http.get(base + "/api/kvm/token").body);
             String token = tok.getString("token"), session = tok.optString("session"), clientIp = tok.optString("client_ip");
 
-            l.onStatus("Verbinde Konsole …");
+            l.onStatus(Msg.CONNECTING);
             URI u = URI.create(base);
             String wsUrl = ("https".equals(u.getScheme()) ? "wss://" : "ws://") + u.getHost()
                     + (u.getPort() > 0 ? ":" + u.getPort() : "") + "/kvm";
-            ws = Ws.connect(wsUrl, http.cookieHeader(), "binary", Http.trustAll(), 10000);
+            ws = Ws.connect(wsUrl, http.cookieHeader(), "binary", http.sslFactory(), !http.ignoreCert, 10000);
             timer.scheduleWithFixedDelay(() -> sendNow(hdr(CMD_KEEP_ALIVE, 0, 0, null)), 3, 3, TimeUnit.SECONDS);
             timer.scheduleWithFixedDelay(() -> sendNow(hdr(CMD_FPS_DIFF, 0, 0, null)), 500, 500, TimeUnit.MILLISECONDS);
 
@@ -107,7 +108,7 @@ public final class AmiKvm {
                 while ((p = st.next()) != null) handle(p[0], p[1], st.buf, p[2], p[3], token, session, clientIp, reconnectFeature);
             }
         } catch (Exception e) {
-            if (!stopping) err = e.getMessage() != null ? e.getMessage() : e.toString();
+            if (!stopping) err = e;
         }
         cleanup();
         l.onClosed(err);
@@ -134,15 +135,14 @@ public final class AmiKvm {
             case CMD_VALIDATED: {
                 int res = len > 0 ? b[off] & 0xFF : 0;
                 if (res != 1) {
-                    String m = res == 2 ? "Benutzer darf keine KVM-Sitzung öffnen"
-                            : res == 3 ? "Sitzungsdaten ungültig (Reconnect)" : res == 8 ? "Sitzung nicht registriert" : "Sitzung ungültig";
-                    throw new IOException("BMC lehnt die Konsole ab: " + m);
+                    throw new KvmException(res == 2 ? Msg.NO_PERMISSION : res == 3 ? Msg.RECONNECT_INVALID
+                            : res == 8 ? Msg.NOT_REGISTERED : Msg.SESSION_INVALID);
                 }
                 l.onStatus(null);
                 break;
             }
             case CMD_CONNECTION_FAILED:
-                throw new IOException("BMC: Verbindung abgelehnt (maximale Sitzungszahl erreicht?)");
+                throw new KvmException(Msg.CONNECTION_FAILED);
             case CMD_MEDIA_LICENSE: {
                 ByteArrayOutputStream o = new ByteArrayOutputStream();
                 o.write(hdr(CMD_DISPLAY_LOCK_SET, 1, 0, new byte[]{2}));
@@ -162,11 +162,11 @@ public final class AmiKvm {
                 break;
             case CMD_POWER_STATUS:
                 powerOn = status == 1;
-                if (!powerOn) l.onStatus("Server ist ausgeschaltet");
+                if (!powerOn) l.onStatus(Msg.SERVER_OFF);
                 break;
             case CMD_STOP:
-                throw new IOException(status == 2 ? "KVM-Dienst des BMC wurde neu gestartet"
-                        : status == 4 ? "Sitzung von einem anderen Benutzer beendet" : "BMC hat die Sitzung beendet (" + status + ")");
+                throw new KvmException(status == 2 ? Msg.SERVICE_RESTARTED : status == 4 ? Msg.ENDED_BY_USER : Msg.ENDED,
+                        String.valueOf(status));
             case CMD_KVM_SHARING:
             case CMD_SET_NEXT_MASTER: {
                 int lo = status & 0xFF, hi = status >> 8;
@@ -176,12 +176,12 @@ public final class AmiKvm {
                     pendingRequest = info;
                     l.onAccessRequest(strings(info));
                 } else if (lo == SHARE_WAIT_SLAVE) {
-                    l.onStatus("Eine andere Sitzung hat die Konsole – warte auf Freigabe …");
+                    l.onStatus(Msg.WAITING);
                 } else if (lo == SHARE_RESPONSE_TO_SLAVE) {
-                    if (hi == 0 || hi == 3) { viewOnly = false; l.onAccess(true, hi == 3 ? "keine Antwort der anderen Sitzung – volle Kontrolle" : "volle Kontrolle erteilt"); }
-                    else if (hi == 2 || hi == 6) { viewOnly = true; l.onAccess(false, "nur Ansicht (von der anderen Sitzung so freigegeben)"); }
-                    else if (hi == 7) { viewOnly = true; l.onAccess(false, "nur Ansicht: die bisherige Sitzung verbindet sich gerade neu"); }
-                    else if (hi == 1 || hi == 8) { ws.send(hdr(CMD_STOP, 0, 0, null)); throw new IOException("Die andere Sitzung hat den Zugriff abgelehnt"); }
+                    if (hi == 0 || hi == 3) { viewOnly = false; l.onAccess(true, hi == 3 ? Msg.FULL_NO_ANSWER : Msg.FULL_GRANTED); }
+                    else if (hi == 2 || hi == 6) { viewOnly = true; l.onAccess(false, Msg.VIEW_GRANTED); }
+                    else if (hi == 7) { viewOnly = true; l.onAccess(false, Msg.VIEW_RECONNECT); }
+                    else if (hi == 1 || hi == 8) { ws.send(hdr(CMD_STOP, 0, 0, null)); throw new KvmException(Msg.DENIED); }
                 }
                 break;
             }

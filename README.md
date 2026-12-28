@@ -9,7 +9,7 @@
   <img src="docs/hosts.png" width="320" alt="Host list with the power status of four servers">
 </p>
 
-<p align="center"><sub>Demo data. The user interface is currently in German only.</sub></p>
+<p align="center"><sub>Demo data. The app is available in English and German.</sub></p>
 
 ## Features
 
@@ -26,7 +26,7 @@
 | BMC | Power | Console | Status |
 |---|---|---|---|
 | AMI MegaRAC SPX (ASUS ASMB, Supermicro X13/H13, Gigabyte and others) | yes | native | Tested on one board: ASUS ASMB10-iKVM |
-| Supermicro X9 to X12 (ATEN) | yes | the BMC's HTML5 viewer in a WebView | Implemented, not tested on real hardware. The console needs Android 13. |
+| Supermicro X9 to X12 (ATEN) | yes | the BMC's HTML5 viewer in a WebView | Implemented, not tested on real hardware. |
 | Other BMCs with Redfish | yes | no | Implemented, not tested on real hardware |
 
 Reports about other boards are welcome. Please include the board, the BMC firmware version and the error message.
@@ -35,7 +35,7 @@ The native decoder does not support RC4-encrypted video, and only one video qual
 
 ## Security
 
-- **TLS certificates are not verified.** BMCs almost always use self-signed certificates, so the app accepts any certificate and does not warn you. Someone who can intercept the connection can read your BMC password. Use IPMIdroid only on a trusted management network or through a VPN, and never expose a BMC to the internet.
+- **TLS certificates are checked**, against the system CAs and any CA you installed on the device yourself. Most BMCs use a self-signed certificate, so the first connection usually fails. You can then tick "Ignore invalid certificate" for that host. The app no longer notices if someone intercepts the connection and reads your BMC password, so use this only on a trusted management network or through a VPN. Never expose a BMC to the internet.
 - **Saved passwords** are encrypted with AES-GCM, using a key from the Android Keystore. If you choose not to save a password, it is kept in memory only.
 
 ## Download

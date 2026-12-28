@@ -7,7 +7,8 @@ Supermicro X9–X12 (ATEN) falls back to the BMC's HTML5 viewer in a WebView.
 ## Conventions
 
 - Plain Java, no third-party libraries. compile/target SDK 36, minSdk 30.
-- UI texts and code comments are in German; README and this file are in English.
+- UI texts are string resources: English in `values/` (default), German in `values-de/`. Add every new text to both.
+  Code comments are in German; README and this file are in English.
 - The project is MIT-licensed, except `Ast2100Decoder.java` (MPL 2.0). Keep its header.
 - Never commit real host names, addresses or credentials. Use `example.com` and documentation IP ranges.
 - A BMC controls a real server: never send power actions or keystrokes to one without asking. A harmless input test is
@@ -35,7 +36,10 @@ Supermicro X9–X12 (ATEN) falls back to the BMC's HTML5 viewer in a WebView.
 
 - `Host` / `HostStore`: host list in SharedPreferences. Saved passwords are AES-GCM-encrypted with an Android Keystore key
   (`ipmidroid-pw`). Unsaved passwords live only in the process (`Ui.withPassword` asks for them).
-- `Http`: HttpURLConnection wrapper that accepts any certificate and keeps cookies per instance.
+- Errors carry codes, not texts: `BmcException` a string resource, `KvmException`/`Msg` an enum (`kvm/` must not depend on
+  Android resources). `Ui.msg()` turns them into text.
+- `Http`: HttpURLConnection wrapper that keeps cookies per instance. Certificates and host names are verified unless
+  `Host.ignoreCert` is set. `Ws` and `WebKvmActivity.onReceivedSslError` follow the same setting: keep all three in step.
 - `Bmc`: three BMC families. Type "auto" tries AMI, ATEN, Redfish in this order and stores the result in `host.detected`.
   - **AMI MegaRAC SPX**: `POST /api/session` (form: username, password, certlogin) returns JSON with `CSRFToken` and the
     cookie `QSESSIONID`; later requests send `X-CSRFTOKEN`. Status: `GET /api/chassis-status` (`power_status`). Power:

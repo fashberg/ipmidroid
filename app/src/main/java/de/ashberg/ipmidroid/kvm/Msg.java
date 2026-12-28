@@ -1,0 +1,10 @@
+package de.ashberg.ipmidroid.kvm;
+
+// Meldungen der KVM-Sitzung als Codes, damit kvm/ ohne Android kompilierbar bleibt; die Texte dazu liefert Ui.msg()
+public enum Msg {
+    LOGIN, LOGIN_FAILED, LOGIN_CREDENTIALS, CONNECTING,
+    NO_PERMISSION, RECONNECT_INVALID, NOT_REGISTERED, SESSION_INVALID, CONNECTION_FAILED,
+    SERVER_OFF, SERVICE_RESTARTED, ENDED_BY_USER, ENDED,
+    WAITING, FULL_NO_ANSWER, FULL_GRANTED, VIEW_GRANTED, VIEW_RECONNECT, DENIED,
+    WS_REJECTED, CONNECTION_CLOSED, FRAME_TOO_BIG
+}

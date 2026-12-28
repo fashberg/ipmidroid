@@ -1,5 +1,6 @@
 package de.ashberg.ipmidroid;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -23,6 +24,7 @@ import java.util.List;
 import de.ashberg.ipmidroid.kvm.AmiKvm;
 import de.ashberg.ipmidroid.kvm.Keys;
 import de.ashberg.ipmidroid.kvm.KvmView;
+import de.ashberg.ipmidroid.kvm.Msg;
 
 // Native Fernkonsole für AMI-MegaRAC-BMCs: eigenes KVM-Protokoll (AmiKvm), eigener Videodecoder, Tastatur und Maus
 // als USB-HID-Reports. Andere BMC-Typen laufen über den HTML5-Viewer (WebKvmActivity).
@@ -32,9 +34,9 @@ public class KvmActivity extends Activity {
     public static void start(Activity a, Host h) {
         Ui.withPassword(a, h, () -> {
             if (!h.effectiveType().isEmpty()) { launch(a, h); return; }
-            Ui.toast(a, "Erkenne BMC …");
+            Ui.toast(a, a.getString(R.string.detecting));
             Ui.bg(a, () -> { Bmc.open(h).logout(); return null; }, (r, err) -> {
-                if (err != null) { Ui.toast(a, Ui.msg(err)); return; }
+                if (err != null) { Ui.toast(a, Ui.msg(a, err)); return; }
                 HostStore.save(a);
                 launch(a, h);
             });
@@ -45,7 +47,7 @@ public class KvmActivity extends Activity {
         String t = h.effectiveType();
         if (Host.AMI.equals(t)) a.startActivity(new Intent(a, KvmActivity.class).putExtra("id", h.id));
         else if (Host.ATEN.equals(t)) a.startActivity(new Intent(a, WebKvmActivity.class).putExtra("id", h.id));
-        else Ui.toast(a, "Für diesen BMC-Typ (" + HostActivity.typeLabel(t) + ") gibt es keine Konsole");
+        else Ui.toast(a, a.getString(R.string.no_console, HostActivity.typeLabel(a, t)));
     }
 
     private Host host;
@@ -67,14 +69,14 @@ public class KvmActivity extends Activity {
 
         bar = new KeyBar(this, host, new HidSink());
         bar.addButton("✕", v -> close());
-        bar.addButton("Power", v -> Ui.powerMenu(this, host));
-        TextView mouseMode = bar.addButton("Touchpad", null);
+        bar.addButton(getString(R.string.power), v -> Ui.powerMenu(this, host));
+        TextView mouseMode = bar.addButton(getString(R.string.mouse_touchpad), null);
         mouseMode.setOnClickListener(v -> {
             screen.touchpad = !screen.touchpad;
-            mouseMode.setText(screen.touchpad ? "Touchpad" : "Direkt");
+            mouseMode.setText(screen.touchpad ? R.string.mouse_touchpad : R.string.mouse_direct);
             screen.invalidate();
         });
-        bar.addButton("Einpassen", v -> screen.resetZoom());
+        bar.addButton(getString(R.string.fit), v -> screen.resetZoom());
 
         FrameLayout stage = new FrameLayout(this);
         screen = new KvmView(this);
@@ -85,7 +87,7 @@ public class KvmActivity extends Activity {
         overlay.setTextSize(16);
         overlay.setGravity(Gravity.CENTER);
         overlay.setBackgroundColor(0xAA000000);
-        overlay.setText("Verbinde mit " + host.label() + " …");
+        overlay.setText(getString(R.string.connecting_to, host.label()));
         stage.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
         stage.addView(bar.input, new FrameLayout.LayoutParams(1, 1));
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -101,12 +103,12 @@ public class KvmActivity extends Activity {
 
     private void connect() {
         overlay.setVisibility(View.VISIBLE);
-        overlay.setText("Verbinde mit " + host.label() + " …");
-        kvm = new AmiKvm(host.baseUrl(), host.user, host.password, new AmiKvm.Listener() {
-            @Override public void onStatus(String text) {
+        overlay.setText(getString(R.string.connecting_to, host.label()));
+        kvm = new AmiKvm(host.baseUrl(), host.user, host.password, host.ignoreCert, new AmiKvm.Listener() {
+            @Override public void onStatus(Msg m) {
                 runOnUiThread(() -> {
-                    overlay.setVisibility(text == null ? View.GONE : View.VISIBLE);
-                    if (text != null) overlay.setText(text);
+                    overlay.setVisibility(m == null ? View.GONE : View.VISIBLE);
+                    if (m != null) overlay.setText(Ui.msg(KvmActivity.this, m, null));
                 });
             }
 
@@ -119,29 +121,30 @@ public class KvmActivity extends Activity {
 
             @Override public void onAccessRequest(String who) {
                 runOnUiThread(() -> new AlertDialog.Builder(KvmActivity.this)
-                        .setTitle("Zugriffsanfrage")
-                        .setMessage("Eine andere Sitzung möchte die Konsole bedienen:\n" + who)
-                        .setPositiveButton("Volle Kontrolle", (d, w) -> kvm.answerRequest(AmiKvm.ALLOW_FULL))
-                        .setNeutralButton("Nur Ansicht", (d, w) -> kvm.answerRequest(AmiKvm.ALLOW_VIEW))
-                        .setNegativeButton("Ablehnen", (d, w) -> kvm.answerRequest(AmiKvm.DENY))
+                        .setTitle(R.string.access_title)
+                        .setMessage(getString(R.string.access_message, who))
+                        .setPositiveButton(R.string.access_full, (d, w) -> kvm.answerRequest(AmiKvm.ALLOW_FULL))
+                        .setNeutralButton(R.string.access_view, (d, w) -> kvm.answerRequest(AmiKvm.ALLOW_VIEW))
+                        .setNegativeButton(R.string.access_deny, (d, w) -> kvm.answerRequest(AmiKvm.DENY))
                         .show());
             }
 
-            @Override public void onAccess(boolean full, String info) {
-                runOnUiThread(() -> Ui.toast(KvmActivity.this, info));
+            @Override public void onAccess(boolean full, Msg info) {
+                runOnUiThread(() -> Ui.toast(KvmActivity.this, Ui.msg(KvmActivity.this, info, null)));
             }
 
-            @Override public void onClosed(String error) {
+            @Override public void onClosed(Exception e) {
                 runOnUiThread(() -> {
                     if (closing || isFinishing()) return;
-                    if (error == null) { finish(); return; }
+                    if (e == null) { finish(); return; }
+                    String error = Ui.msg(KvmActivity.this, e);
                     overlay.setVisibility(View.VISIBLE);
                     overlay.setText(error);
                     new AlertDialog.Builder(KvmActivity.this)
-                            .setTitle("Remote-Konsole")
+                            .setTitle(R.string.console)
                             .setMessage(error)
-                            .setPositiveButton("Schließen", (d, w) -> close())
-                            .setNegativeButton("Erneut", (d, w) -> connect())
+                            .setPositiveButton(R.string.close, (d, w) -> close())
+                            .setNegativeButton(R.string.retry, (d, w) -> connect())
                             .setCancelable(false)
                             .show();
                 });
@@ -155,7 +158,7 @@ public class KvmActivity extends Activity {
                 for (int i = 40; i < p.length; i++) sb.append(String.format(" %02x", p[i]));
                 android.util.Log.i("IPMIdroid", sb.toString());
             };
-            Ui.toast(this, "Trockenlauf: Eingaben gehen nur ins Log");
+            Ui.toast(this, getString(R.string.dry_run));
         }
         kvm.start();
     }
@@ -171,7 +174,7 @@ public class KvmActivity extends Activity {
         if (k == null || !k.viewOnly) return false;
         if (System.currentTimeMillis() - viewOnlyHint > 15000) {
             viewOnlyHint = System.currentTimeMillis();
-            Ui.toast(this, "Nur Ansicht: eine andere Sitzung hat die Kontrolle");
+            Ui.toast(this, getString(R.string.view_only));
         }
         return true;
     }
@@ -280,6 +283,8 @@ public class KvmActivity extends Activity {
         finish();
     }
 
+    // nur noch für Android 11/12, ab 13 über den OnBackInvokedDispatcher (onCreate)
+    @SuppressLint("GestureBackNavigation")
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() { close(); }
 

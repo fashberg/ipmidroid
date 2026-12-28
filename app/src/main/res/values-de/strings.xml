@@ -1,0 +1,135 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Allgemein -->
+    <string name="ok">OK</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="close">Schließen</string>
+    <string name="retry">Erneut</string>
+    <string name="add">Hinzufügen</string>
+    <string name="refresh">Aktualisieren</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="delete">Löschen</string>
+    <string name="save">Speichern</string>
+    <string name="error">Fehler</string>
+    <string name="console">Remote-Konsole</string>
+    <string name="power">Power</string>
+    <string name="connecting">Verbinde …</string>
+    <string name="connecting_to">Verbinde mit %1$s …</string>
+
+    <!-- Hostliste -->
+    <string name="hosts_empty">Noch keine Hosts.\nOben auf + tippen, um ein BMC hinzuzufügen.</string>
+    <string name="refresh_status">Status aktualisieren</string>
+    <string name="delete_host">%1$s löschen?</string>
+    <string name="status_on">AN</string>
+    <string name="status_off">AUS</string>
+    <string name="status_password">Passwort?</string>
+
+    <!-- Host -->
+    <string name="host_user">Benutzer: %1$s</string>
+    <string name="host_type">Typ: %1$s</string>
+    <string name="host_type_detected">Typ: %1$s (erkannt)</string>
+    <string name="type_redfish">Redfish (ohne Konsole)</string>
+    <string name="type_auto">automatisch</string>
+
+    <!-- Host bearbeiten -->
+    <string name="new_host">Neuer Host</string>
+    <string name="edit_host">Host bearbeiten</string>
+    <string name="field_name">Name (optional)</string>
+    <string name="field_address">IP oder Hostname (optional https://…:port)</string>
+    <string name="ignore_cert">Ungültiges Zertifikat ignorieren (selbstsigniert, abgelaufen, falscher Name)</string>
+    <string name="field_user">Benutzer</string>
+    <string name="field_password">Passwort</string>
+    <string name="show_password">Passwort anzeigen</string>
+    <string name="save_password_keystore">Passwort speichern (verschlüsselt im Android-Keystore)</string>
+    <string name="field_type">BMC-Typ</string>
+    <string name="field_layout">Tastaturbelegung des Servers (für eingetippten Text)</string>
+    <string name="type_name_auto">Automatisch erkennen</string>
+    <string name="type_name_redfish">Nur Redfish (Power, keine Konsole)</string>
+    <string name="layout_us">US (BIOS-Standard)</string>
+    <string name="layout_de">Deutsch</string>
+    <string name="test_connection">Verbindung testen</string>
+    <string name="test_ok">Verbindung OK</string>
+    <string name="test_result">%1$s\nPower: %2$s</string>
+    <string name="address_missing">Adresse fehlt</string>
+
+    <!-- Passwortabfrage und Power -->
+    <string name="password_for">Passwort für %1$s</string>
+    <string name="save_password">Passwort speichern</string>
+    <string name="action_on">Einschalten</string>
+    <string name="action_soft_off">Herunterfahren (ACPI)</string>
+    <string name="action_hard_off">Hart ausschalten</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_cycle">Power Cycle</string>
+    <string name="action_sent">%1$s: gesendet</string>
+    <string name="power_title">Power – %1$s</string>
+
+    <!-- Fehler -->
+    <string name="err_timeout">Zeitüberschreitung</string>
+    <string name="err_unknown_host">Host nicht gefunden</string>
+    <string name="err_connect">Keine Verbindung</string>
+    <string name="err_cert">Das Zertifikat des BMC ist ungültig (selbstsigniert, abgelaufen oder für einen anderen Namen). Wenn du diesem Netz vertraust, setze in den Host-Einstellungen den Haken „Ungültiges Zertifikat ignorieren“.</string>
+    <string name="err_login">Anmeldung fehlgeschlagen</string>
+    <string name="err_login_credentials">Anmeldung fehlgeschlagen (Benutzer/Passwort?)</string>
+    <string name="err_login_code">Anmeldung fehlgeschlagen (ok=%1$d)</string>
+    <string name="err_wrong_type">Keine %1$s-Oberfläche gefunden</string>
+    <string name="err_unknown_bmc">Unbekannter BMC (weder AMI MegaRAC, Supermicro noch Redfish)</string>
+    <string name="err_forbidden">%1$s: keine Berechtigung (%2$d)</string>
+    <string name="err_http">%1$s: HTTP %2$d</string>
+    <string name="err_no_system">Redfish: kein System gefunden</string>
+
+    <!-- Konsole -->
+    <string name="detecting">Erkenne BMC …</string>
+    <string name="no_console">Für diesen BMC-Typ (%1$s) gibt es keine Konsole</string>
+    <string name="no_html5_console">%1$s: keine HTML5-Konsole bekannt. Typ in den Host-Einstellungen ändern?</string>
+    <string name="mouse_touchpad">Touchpad</string>
+    <string name="mouse_direct">Direkt</string>
+    <string name="fit">Einpassen</string>
+    <string name="access_title">Zugriffsanfrage</string>
+    <string name="access_message">Eine andere Sitzung möchte die Konsole bedienen:\n%1$s</string>
+    <string name="access_full">Volle Kontrolle</string>
+    <string name="access_view">Nur Ansicht</string>
+    <string name="access_deny">Ablehnen</string>
+    <string name="dry_run">Trockenlauf: Eingaben gehen nur ins Log</string>
+    <string name="view_only">Nur Ansicht: eine andere Sitzung hat die Kontrolle</string>
+    <string name="view_only_web">Nur Ansicht: eine andere Sitzung hat die Kontrolle (im Viewer „Request Full Access“)</string>
+    <string name="not_typeable">Nicht tippbar mit Belegung %1$s: %2$s</string>
+    <string name="text_hint">Text, wird am Stück eingetippt (Zeilenumbruch = Enter)</string>
+    <string name="text_title">Text eintippen (%1$s)</string>
+    <string name="text_type">Eintippen</string>
+
+    <!-- Meldungen der KVM-Sitzung (kvm/Msg) -->
+    <string name="kvm_login">Anmelden …</string>
+    <string name="kvm_connecting">Verbinde Konsole …</string>
+    <string name="kvm_rejected">BMC lehnt die Konsole ab: %1$s</string>
+    <string name="kvm_no_permission">Benutzer darf keine KVM-Sitzung öffnen</string>
+    <string name="kvm_reconnect_invalid">Sitzungsdaten ungültig (Reconnect)</string>
+    <string name="kvm_not_registered">Sitzung nicht registriert</string>
+    <string name="kvm_session_invalid">Sitzung ungültig</string>
+    <string name="kvm_connection_failed">BMC: Verbindung abgelehnt (maximale Sitzungszahl erreicht?)</string>
+    <string name="kvm_server_off">Server ist ausgeschaltet</string>
+    <string name="kvm_service_restarted">KVM-Dienst des BMC wurde neu gestartet</string>
+    <string name="kvm_ended_by_user">Sitzung von einem anderen Benutzer beendet</string>
+    <string name="kvm_ended">BMC hat die Sitzung beendet (%1$s)</string>
+    <string name="kvm_waiting">Eine andere Sitzung hat die Konsole – warte auf Freigabe …</string>
+    <string name="kvm_full_no_answer">Keine Antwort der anderen Sitzung – volle Kontrolle</string>
+    <string name="kvm_full_granted">Volle Kontrolle erteilt</string>
+    <string name="kvm_view_granted">Nur Ansicht (von der anderen Sitzung so freigegeben)</string>
+    <string name="kvm_view_reconnect">Nur Ansicht: die bisherige Sitzung verbindet sich gerade neu</string>
+    <string name="kvm_denied">Die andere Sitzung hat den Zugriff abgelehnt</string>
+    <string name="kvm_ws_rejected">WebSocket abgelehnt: %1$s</string>
+    <string name="kvm_connection_closed">Verbindung beendet</string>
+    <string name="kvm_frame_too_big">WebSocket-Rahmen zu groß</string>
+
+    <!-- Tastenbeschriftung -->
+    <string name="key_ctrl">Strg</string>
+    <string name="key_cad">Strg+Alt+Entf</string>
+    <string name="key_delete">Entf</string>
+    <string name="key_insert">Einfg</string>
+    <string name="key_home" tools:ignore="Typos">Pos1</string>
+    <string name="key_end">Ende</string>
+    <string name="key_pageup">Bild↑</string>
+    <string name="key_pagedown">Bild↓</string>
+    <string name="key_space">Leer</string>
+    <string name="key_print">Druck</string>
+    <string name="key_menu">Menü</string>
+</resources>

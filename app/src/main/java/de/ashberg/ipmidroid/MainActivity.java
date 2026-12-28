@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
         list.setClipToPadding(false);
         root.addView(list);
         empty = new TextView(this);
-        empty.setText("Noch keine Hosts.\nOben auf + tippen, um ein BMC hinzuzufügen.");
+        empty.setText(R.string.hosts_empty);
         empty.setGravity(Gravity.CENTER);
         empty.setTextSize(16);
         root.addView(empty, new FrameLayout.LayoutParams(-1, -1));
@@ -64,7 +64,8 @@ public class MainActivity extends Activity {
     private void longMenu(Host h) {
         new AlertDialog.Builder(this)
                 .setTitle(h.label())
-                .setItems(new String[]{"Remote-Konsole", "Status aktualisieren", "Bearbeiten", "Löschen"}, (d, w) -> {
+                .setItems(new String[]{getString(R.string.console), getString(R.string.refresh_status),
+                        getString(R.string.edit), getString(R.string.delete)}, (d, w) -> {
                     if (w == 0) KvmActivity.start(this, h);
                     else if (w == 1) refresh(h, true);
                     else if (w == 2) startActivity(new Intent(this, EditHostActivity.class).putExtra("id", h.id));
@@ -75,12 +76,12 @@ public class MainActivity extends Activity {
 
     private void confirmDelete(Host h) {
         new AlertDialog.Builder(this)
-                .setTitle(h.label() + " löschen?")
-                .setPositiveButton("Löschen", (d, w) -> {
+                .setTitle(getString(R.string.delete_host, h.label()))
+                .setPositiveButton(R.string.delete, (d, w) -> {
                     HostStore.remove(this, h.id);
                     onResume();
                 })
-                .setNegativeButton("Abbrechen", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
@@ -99,7 +100,7 @@ public class MainActivity extends Activity {
             adapter.notifyDataSetChanged();
             Ui.bg(this, () -> StatusCache.fetch(h), (p, err) -> {
                 loading.remove(h.id);
-                if (err != null) StatusCache.put(h.id, null, Ui.msg(err));
+                if (err != null) StatusCache.put(h.id, null, Ui.msg(this, err));
                 HostStore.save(this);   // erkannter Typ
                 adapter.notifyDataSetChanged();
             });
@@ -108,8 +109,8 @@ public class MainActivity extends Activity {
     }
 
     @Override public boolean onCreateOptionsMenu(Menu m) {
-        m.add(0, 1, 0, "Hinzufügen").setIcon(android.R.drawable.ic_menu_add).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-        m.add(0, 2, 0, "Aktualisieren").setIcon(android.R.drawable.ic_popup_sync).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        m.add(0, 1, 0, R.string.add).setIcon(android.R.drawable.ic_menu_add).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        m.add(0, 2, 0, R.string.refresh).setIcon(android.R.drawable.ic_popup_sync).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         return true;
     }
 
@@ -125,10 +126,10 @@ public class MainActivity extends Activity {
         int color;
         String text;
         if (busy) { color = a.getColor(R.color.unknown); text = "…"; }
-        else if (e == null) { color = a.getColor(R.color.unknown); text = h.password.isEmpty() ? "Passwort?" : "?"; }
-        else if (e.power == null) { color = a.getColor(R.color.off); text = "Fehler"; }
-        else if (e.power == Bmc.Power.ON) { color = a.getColor(R.color.on); text = "AN"; }
-        else if (e.power == Bmc.Power.OFF) { color = a.getColor(R.color.unknown); text = "AUS"; }
+        else if (e == null) { color = a.getColor(R.color.unknown); text = h.password.isEmpty() ? a.getString(R.string.status_password) : "?"; }
+        else if (e.power == null) { color = a.getColor(R.color.off); text = a.getString(R.string.error); }
+        else if (e.power == Bmc.Power.ON) { color = a.getColor(R.color.on); text = Ui.powerName(a, e.power); }
+        else if (e.power == Bmc.Power.OFF) { color = a.getColor(R.color.unknown); text = Ui.powerName(a, e.power); }
         else { color = a.getColor(R.color.unknown); text = "?"; }
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
@@ -150,35 +151,35 @@ public class MainActivity extends Activity {
                 int p = Ui.dp(a, 16);
                 row.setPadding(p, Ui.dp(a, 12), p, Ui.dp(a, 12));
                 View dot = new View(a);
-                dot.setId(1);
+                dot.setId(R.id.row_dot);
                 row.addView(dot, new LinearLayout.LayoutParams(Ui.dp(a, 14), Ui.dp(a, 14)));
                 LinearLayout texts = new LinearLayout(a);
                 texts.setOrientation(LinearLayout.VERTICAL);
                 texts.setPadding(p, 0, p, 0);
                 TextView name = new TextView(a);
-                name.setId(2);
+                name.setId(R.id.row_name);
                 name.setTextSize(18);
                 name.setTypeface(Typeface.DEFAULT_BOLD);
                 texts.addView(name);
                 TextView sub = new TextView(a);
-                sub.setId(3);
+                sub.setId(R.id.row_sub);
                 sub.setTextSize(13);
                 texts.addView(sub);
                 row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
                 TextView st = new TextView(a);
-                st.setId(4);
+                st.setId(R.id.row_state);
                 st.setTextSize(14);
                 st.setTypeface(Typeface.DEFAULT_BOLD);
                 row.addView(st);
                 v = row;
             }
             Host h = hosts().get(pos);
-            ((TextView) v.findViewById(2)).setText(h.label());
+            ((TextView) v.findViewById(R.id.row_name)).setText(h.label());
             StatusCache.Entry e = StatusCache.get(h.id);
             String sub = h.address + (h.user.isEmpty() ? "" : " · " + h.user);
             if (e != null && e.error != null) sub += "\n" + e.error;
-            ((TextView) v.findViewById(3)).setText(sub);
-            statusView(a, h, loading.contains(h.id), v.findViewById(1), v.findViewById(4));
+            ((TextView) v.findViewById(R.id.row_sub)).setText(sub);
+            statusView(a, h, loading.contains(h.id), v.findViewById(R.id.row_dot), v.findViewById(R.id.row_state));
             return v;
         }
     }

@@ -1,5 +1,6 @@
 package de.ashberg.ipmidroid.kvm;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -193,6 +194,7 @@ public final class KvmView extends View {
         if (mouse != null && cx >= 0) mouse.mouse(b, Math.round(cx), Math.round(cy), wheel);
     }
 
+    @SuppressLint("ClickableViewAccessibility")   // Mausfläche: ein Klick ohne Position ergibt hier keinen Sinn
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (bmp == null) return true;
         scale.onTouchEvent(e);

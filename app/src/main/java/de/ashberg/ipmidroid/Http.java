@@ -19,7 +19,7 @@ import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
-// Minimaler HTTP-Client für BMCs: selbstsignierte Zertifikate werden akzeptiert (BMCs haben fast nie gültige),
+// Minimaler HTTP-Client für BMCs. Zertifikate werden geprüft, außer beim Host ist "ungültige ignorieren" gesetzt;
 // Cookies werden pro Instanz mitgeführt.
 public class Http {
     public static class Resp {
@@ -33,8 +33,18 @@ public class Http {
     public final Map<String, String> headers = new LinkedHashMap<>();
     public String basicAuth;     // "user:pass" für Redfish
     public int timeoutMs = 8000;
+    public final boolean ignoreCert;
 
-    public static synchronized SSLSocketFactory trustAll() throws Exception {
+    public Http(boolean ignoreCert) { this.ignoreCert = ignoreCert; }
+
+    /** Socket-Factory passend zur Einstellung; den Hostnamen muss der Aufrufer selbst prüfen (lassen). */
+    public SSLSocketFactory sslFactory() throws IOException {
+        if (!ignoreCert) return (SSLSocketFactory) SSLSocketFactory.getDefault();
+        try { return trustAll(); } catch (Exception e) { throw new IOException(e); }
+    }
+
+    // nur für Hosts, bei denen der Benutzer die Prüfung ausdrücklich abgeschaltet hat
+    private static synchronized SSLSocketFactory trustAll() throws Exception {
         if (trustAll == null) {
             SSLContext ctx = SSLContext.getInstance("TLS");
             ctx.init(null, new TrustManager[]{new X509TrustManager() {
@@ -75,8 +85,8 @@ public class Http {
 
     public Resp req(String method, String url, String body, String type) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        if (c instanceof HttpsURLConnection) {
-            try { ((HttpsURLConnection) c).setSSLSocketFactory(trustAll()); } catch (Exception e) { throw new IOException(e); }
+        if (ignoreCert && c instanceof HttpsURLConnection) {
+            ((HttpsURLConnection) c).setSSLSocketFactory(sslFactory());
             ((HttpsURLConnection) c).setHostnameVerifier((h, s) -> true);
         }
         c.setInstanceFollowRedirects(false);

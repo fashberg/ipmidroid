@@ -1,0 +1,1 @@
+Power-Steuerung und Remote-Konsole für Server mit IPMI, iKVM oder Redfish

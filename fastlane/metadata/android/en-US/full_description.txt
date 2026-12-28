@@ -1,0 +1,31 @@
+Your server's remote console, on your phone. IPMIdroid connects to the management controller (BMC) of your server. Check whether a machine is running, switch it on or off, and open its screen with keyboard and mouse, even when the operating system is down.
+
+IPMIdroid is made for administrators and home lab owners. You need a server with a BMC that your phone can reach, for example on your local network or through a VPN.
+
+FEATURES
+• Native console for AMI MegaRAC, without Java or a browser
+• Power control: on, shut down (ACPI), hard off, reset and power cycle. Everything except switching on asks for confirmation first
+• All your hosts in one list, each with its power status
+• The BMC type is detected automatically
+• Key bar with Ctrl+Alt+Del, Esc, F1 to F12, arrows and more. Ctrl, Alt, AltGr, Shift and Win can be locked
+• Type with the on-screen keyboard, a USB or Bluetooth keyboard, or send a whole block of text at once
+• US and German keyboard layouts on the server side
+• Touchpad mode with its own pointer, or direct tapping. Pinch to zoom up to 8×
+
+SUPPORTED HARDWARE
+• AMI MegaRAC SPX: power and native console. Tested on an ASUS ASMB10-iKVM. Boards from other manufacturers with this firmware should work too
+• Supermicro X9 to X12 (ATEN): power, and the console through the BMC's own HTML5 viewer. Not yet tested on real hardware
+• Other BMCs with Redfish: power only. Not yet tested on real hardware
+
+Does it work with your board, or not? Reports are welcome on GitHub.
+
+SECURITY AND PRIVACY
+• No ads, no tracking, no account
+• The app connects only to the servers you add
+• Certificates are checked. For a self-signed certificate, the app shows the fingerprint, asks you once and warns you if it changes
+• Saved passwords are encrypted with a key from the Android Keystore
+
+OPEN SOURCE
+IPMIdroid is free and open source. Source code and issues: https://github.com/fashberg/ipmidroid
+
+Power actions and keystrokes reach real servers, so use the app with care. IPMIdroid is an independent project and is not affiliated with or endorsed by AMI, ASUS, ATEN or Supermicro. Product names and trademarks belong to their owners.

@@ -1,0 +1,31 @@
+Die Remote-Konsole deines Servers auf dem Handy. IPMIdroid verbindet sich mit dem Management-Controller (BMC) deines Servers. Du siehst, ob eine Maschine läuft, schaltest sie ein oder aus und bedienst ihren Bildschirm mit Tastatur und Maus, auch wenn das Betriebssystem nicht mehr läuft.
+
+IPMIdroid ist für Administratoren und Homelab-Besitzer gedacht. Du brauchst einen Server mit BMC, den dein Handy erreichen kann, zum Beispiel im lokalen Netz oder per VPN.
+
+FUNKTIONEN
+• Native Konsole für AMI MegaRAC, ohne Java und ohne Browser
+• Power-Steuerung: einschalten, herunterfahren (ACPI), hart ausschalten, Reset und Power Cycle. Außer beim Einschalten fragt die App vorher nach
+• Alle Hosts in einer Liste, jeweils mit Power-Status
+• Der BMC-Typ wird automatisch erkannt
+• Tastenleiste mit Strg+Alt+Entf, Esc, F1 bis F12, Pfeilen und mehr. Strg, Alt, AltGr, Shift und Win lassen sich feststellen
+• Tippen mit Bildschirmtastatur, USB- oder Bluetooth-Tastatur, oder einen ganzen Text am Stück senden
+• US- und deutsche Tastaturbelegung auf der Serverseite
+• Touchpad-Modus mit eigenem Mauszeiger oder direktes Tippen. Zoom mit zwei Fingern bis 8×
+
+UNTERSTÜTZTE HARDWARE
+• AMI MegaRAC SPX: Power und native Konsole. Getestet mit einem ASUS ASMB10-iKVM. Boards anderer Hersteller mit dieser Firmware sollten auch funktionieren
+• Supermicro X9 bis X12 (ATEN): Power, und die Konsole über den HTML5-Viewer des BMC. Noch nicht auf echter Hardware getestet
+• Andere BMCs mit Redfish: nur Power. Noch nicht auf echter Hardware getestet
+
+Läuft es mit deinem Board oder nicht? Rückmeldungen sind auf GitHub willkommen.
+
+SICHERHEIT UND DATENSCHUTZ
+• Keine Werbung, kein Tracking, kein Konto
+• Die App verbindet sich nur mit den Servern, die du einträgst
+• Zertifikate werden geprüft. Bei einem selbstsignierten zeigt die App den Fingerabdruck, fragt einmal nach und warnt, wenn es sich ändert
+• Gespeicherte Passwörter sind mit einem Schlüssel aus dem Android-Keystore verschlüsselt
+
+OPEN SOURCE
+IPMIdroid ist kostenlos und quelloffen. Quellcode und Fehlermeldungen: https://github.com/fashberg/ipmidroid
+
+Power-Aktionen und Tasteneingaben erreichen echte Server, benutze die App also mit Bedacht. IPMIdroid ist ein unabhängiges Projekt und steht in keiner Verbindung zu AMI, ASUS, ATEN oder Supermicro. Produktnamen und Marken gehören ihren Inhabern.

@@ -1,0 +1,5 @@
+• Oberfläche auf Deutsch und Englisch
+• Zertifikate werden geprüft. Unbekannte bestätigst du einmal per Fingerabdruck, und die App warnt, wenn sie sich ändern
+• Behoben: Die Supermicro-Konsole stürzte unter Android 11 und 12 ab
+• Behoben: Das Passwort war beim Bearbeiten eines Hosts sichtbar
+• Datenschutzerklärung im Menü

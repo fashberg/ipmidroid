@@ -1,0 +1,5 @@
+• English and German user interface
+• Certificates are checked. Unknown ones are confirmed once by fingerprint, and the app warns you if they change
+• Fixed: the Supermicro console crashed on Android 11 and 12
+• Fixed: the password was visible when editing a host
+• Privacy policy in the menu

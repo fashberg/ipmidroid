@@ -1,0 +1,85 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # Pull requests from forks have no access to the secrets and get a debug signature.
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+            printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=ipmidroid\nkeyPassword=%s\n' \
+              "$RUNNER_TEMP/release.jks" "$PASSWORD" "$PASSWORD" > keystore.properties
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "::error::Signing key missing, refusing to build a release"; exit 1
+          fi
+
+      - name: Lint and build
+        run: ./gradlew lintDebug assembleRelease --continue --console=plain
+
+      - name: Name the APK and check its signature
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk=app/build/outputs/apk/release/app-release.apk
+          version=$("$tools/aapt2" dump badging "$apk" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in versions.gradle"; exit 1
+          fi
+          mkdir -p dist
+          cp "$apk" "dist/ipmidroid-$version.apk"
+          "$tools/apksigner" verify --print-certs dist/*.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ipmidroid-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ipmidroid-apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" *.apk --repo "$GITHUB_REPOSITORY" --title "IPMIdroid $GITHUB_REF_NAME" --generate-notes

@@ -38,6 +38,10 @@ The native decoder does not support RC4-encrypted video, and only one video qual
 - **TLS certificates are not verified.** BMCs almost always use self-signed certificates, so the app accepts any certificate and does not warn you. Someone who can intercept the connection can read your BMC password. Use IPMIdroid only on a trusted management network or through a VPN, and never expose a BMC to the internet.
 - **Saved passwords** are encrypted with AES-GCM, using a key from the Android Keystore. If you choose not to save a password, it is kept in memory only.
 
+## Download
+
+Signed APKs are on the [releases page](https://github.com/fashberg/ipmidroid/releases). Every push is also built under [Actions](https://github.com/fashberg/ipmidroid/actions) (GitHub login required).
+
 ## Build it
 
 You need a JDK (17 or newer) and Android SDK 36. The app runs on Android 11 and up.

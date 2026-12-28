@@ -3,6 +3,12 @@
 **Your server's remote console, on your phone.** IPMIdroid is an Android client for server BMCs (IPMI, iKVM, Redfish). Check whether a machine is running, switch it on or off, and open its screen with keyboard and mouse, even when the operating system is down.
 
 <p align="center">
+  <a href="https://play.google.com/store/apps/details?id=de.ashberg.ipmidroid"><img src="docs/google-play-badge.png" width="240" alt="Get it on Google Play"></a>
+  <br>
+  or download the <a href="https://github.com/fashberg/ipmidroid/releases/latest">APK from GitHub</a>. Both have the same signature, so you can switch at any time.
+</p>
+
+<p align="center">
   <img src="docs/console.png" width="640" alt="Remote console of a Linux server with the key bar at the bottom">
 </p>
 <p align="center">
@@ -40,7 +46,7 @@ The native decoder does not support RC4-encrypted video, and only one video qual
 
 ## Download
 
-Signed APKs are on the [releases page](https://github.com/fashberg/ipmidroid/releases). Every push is also built under [Actions](https://github.com/fashberg/ipmidroid/actions) (GitHub login required).
+IPMIdroid is on [Google Play](https://play.google.com/store/apps/details?id=de.ashberg.ipmidroid). Signed APKs are on the [releases page](https://github.com/fashberg/ipmidroid/releases). Every push is also built under [Actions](https://github.com/fashberg/ipmidroid/actions) (GitHub login required).
 
 ## Build it
 
@@ -64,7 +70,7 @@ IPMIdroid is released under the [MIT License](LICENSE), with one exception: [`As
 
 ## Disclaimer
 
-IPMIdroid is an independent project. It is not affiliated with or endorsed by AMI, ASPEED, ASUS, ATEN, Gigabyte, Intel or Supermicro. Product names and trademarks belong to their owners. Power actions and keystrokes reach real servers: use the app at your own risk.
+IPMIdroid is an independent project. It is not affiliated with or endorsed by AMI, ASPEED, ASUS, ATEN, Gigabyte, Intel or Supermicro. Product names and trademarks belong to their owners. Google Play and the Google Play logo are trademarks of Google LLC. Power actions and keystrokes reach real servers: use the app at your own risk.
 
 ---
 

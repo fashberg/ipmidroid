@@ -1,0 +1,12 @@
+<resources>
+    <color name="accent">#1E6FD9</color>
+    <color name="on">#2E9E4F</color>
+    <color name="off">#C62828</color>
+    <color name="unknown">#8A8A8A</color>
+    <color name="bar">#202327</color>
+    <color name="key">#353A40</color>
+    <color name="keyText">#ECEFF1</color>
+    <color name="keyOn">#1E6FD9</color>
+    <color name="keyLock">#E08A00</color>
+    <color name="ic_bg">#1B2B3D</color>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nur Debug-Build: Konsole per adb startbar (Extras: id = Host-ID, dryrun = true), siehe CLAUDE.md -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name=".KvmActivity" android:exported="true" tools:node="merge" />
+    </application>
+</manifest>

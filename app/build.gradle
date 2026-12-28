@@ -1,0 +1,43 @@
+apply plugin: 'com.android.application'
+apply from: '../versions.gradle'
+
+repositories { google(); mavenCentral() }
+
+// Signier-Daten lokal in ../keystore.properties (nicht im Repo): storeFile, storePassword, keyAlias, keyPassword
+def ks = new Properties()
+def ksFile = rootProject.file('keystore.properties')
+if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+
+android {
+    namespace 'de.ashberg.ipmidroid'
+    compileSdk 36
+    signingConfigs {
+        upload {
+            if (ks['storeFile']) {
+                storeFile file(ks['storeFile']); storePassword ks['storePassword']
+                keyAlias ks['keyAlias']; keyPassword ks['keyPassword']
+            }
+        }
+    }
+    defaultConfig {
+        applicationId 'de.ashberg.ipmidroid'
+        minSdk 30
+        targetSdk 36
+        versionCode project.ext.versionCode
+        versionName project.ext.versionName
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // ohne keystore.properties mit dem Debug-Schlüssel signieren, damit das APK direkt installierbar ist
+            signingConfig ks['storeFile'] ? signingConfigs.upload : signingConfigs.debug
+        }
+    }
+    lint {
+        abortOnError false
+        sarifReport false
+        disable 'NewerVersionAvailable', 'GradleDependency', 'TrustAllX509TrustManager', 'CustomX509TrustManager'
+    }
+}

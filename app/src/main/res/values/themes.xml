@@ -1,0 +1,11 @@
+<resources>
+    <style name="Theme.IPMI" parent="android:Theme.Material.Light.DarkActionBar">
+        <item name="android:colorPrimary">#1B2B3D</item>
+        <item name="android:colorPrimaryDark">#1B2B3D</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+    <style name="Theme.IPMI.Kvm" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>
